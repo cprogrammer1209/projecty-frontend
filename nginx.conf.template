@@ -3,15 +3,10 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
-    # Every /api call goes to the API gateway, which decides which backend service answers (Platform or Work).
-    # API_GATEWAY_URL is a full URL such as http://gateway:8080; same address as in proxy.conf.js for `ng serve`.
-    location /api/ {
-        proxy_pass ${API_GATEWAY_URL};
-        proxy_ssl_server_name on;
-        # The gateway's own host name (not the browser's), so a gateway that routes by host also works over HTTPS.
-        proxy_set_header Host $proxy_host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+    # The app is static files only. The browser calls the API gateway itself, at the address in /config.json, which the
+    # entrypoint writes from API_GATEWAY_URL when the container starts (docker/40-write-config.sh).
+    location = /config.json {
+        add_header Cache-Control "no-store";
     }
 
     location / {
