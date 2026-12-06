@@ -1,0 +1,104 @@
+<div class="dv">
+  <div class="dv-bar">
+    <p class="muted">Send a key as <span class="mono">Authorization: Bearer &lt;key&gt;</span>. See the <a [routerLink]="['../api-docs']">API docs</a> for what it can call.</p>
+    <button type="button" class="btn primary" (click)="openCreate()"><py-icon name="plus" />Create API key</button>
+  </div>
+
+  @if (error(); as e) {
+    <div class="notice err" role="alert"><span>{{ e }}</span></div>
+  }
+
+  <div class="group">
+    @if (keys() === null && !error()) {
+      <div class="srow"><div class="l"><span>Loading…</span></div></div>
+    } @else if (keys()?.length === 0) {
+      <div class="srow"><div class="l"><b>No API keys yet</b><span>Create one to let a script or another system read and change your projects and tasks.</span></div></div>
+    } @else {
+      <div class="tblwrap">
+        <table class="tbl">
+          <thead>
+            <tr><th>Name</th><th>Key</th><th>Permissions</th><th>Created</th><th>Expires</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (k of keys(); track k.id) {
+              <tr [class.off]="k.status !== 'ACTIVE'">
+                <td>{{ k.name }}</td>
+                <td class="mono">{{ k.prefix }}…</td>
+                <td><span class="chips">@for (p of k.permissions; track p) { <span class="chip mono">{{ p }}</span> }</span></td>
+                <td>{{ k.createdAt | pyDate }}<br /><span class="muted">{{ k.createdByName }}</span></td>
+                <td>{{ k.expiresAt ? (k.expiresAt | pyDate) : 'Never' }}</td>
+                <td><span class="chip" [class.ok]="k.status === 'ACTIVE'" [class.warn]="k.status !== 'ACTIVE'">{{ k.status === 'ACTIVE' ? 'Active' : k.status === 'REVOKED' ? 'Revoked' : 'Expired' }}</span></td>
+                <td>
+                  @if (k.status === 'ACTIVE') {
+                    <button type="button" class="btn ghost" [attr.aria-label]="'Revoke ' + k.name" (click)="revoking.set(k)"><py-icon name="trash" />Revoke</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<py-dialog [open]="creating()" label="Create API key" (closed)="creating.set(false)">
+  <form class="dv-dlg" (submit)="$event.preventDefault(); create()">
+    <h2>Create API key</h2>
+    <label class="dv-f">Name
+      <input class="in" name="name" maxlength="80" placeholder="e.g. Nightly report script" [value]="name()" (input)="name.set($any($event.target).value)" />
+    </label>
+    <label class="dv-f">Expires
+      <select class="in" name="expiry" (change)="expiry.set($any($event.target).value === '' ? null : +$any($event.target).value)">
+        @for (o of expiryOptions; track o.label) {
+          <option [value]="o.days ?? ''" [selected]="o.days === expiry()">{{ o.label }}</option>
+        }
+      </select>
+    </label>
+    <fieldset class="dv-perms">
+      <legend>Permissions</legend>
+      <p class="muted">The key can do only what you tick here, and never more than you can do.</p>
+      @for (g of groups(); track g.title) {
+        <div class="dv-pg">
+          <b>{{ g.title }}</b>
+          @for (i of g.items; track i.name) {
+            <label class="dv-chk">
+              <input type="checkbox" [checked]="picked().has(i.name)" (change)="toggle(i.name, $any($event.target).checked)" />
+              <span>{{ i.label }} <span class="mono muted">{{ i.name }}</span></span>
+            </label>
+          }
+        </div>
+      }
+    </fieldset>
+    @if (formError(); as e) { <div class="notice err" role="alert"><span>{{ e }}</span></div> }
+    <div class="dv-actions">
+      <button type="button" class="btn" data-close (click)="creating.set(false)">Cancel</button>
+      <button type="submit" class="btn primary" [disabled]="!canSave()">{{ busy() ? 'Creating…' : 'Create key' }}</button>
+    </div>
+  </form>
+</py-dialog>
+
+<py-dialog [open]="!!secret()" label="Your new API key" (closed)="secret.set(null)">
+  <div class="dv-dlg">
+    <h2>Copy your API key</h2>
+    <p>This is the only time it is shown. Store it somewhere safe; if you lose it, revoke it and create a new one.</p>
+    <div class="dv-secret">
+      <code class="mono">{{ secret() }}</code>
+      <button type="button" class="btn" (click)="copy()"><py-icon [name]="copied() ? 'check' : 'copy'" />{{ copied() ? 'Copied' : 'Copy' }}</button>
+    </div>
+    <div class="dv-actions"><button type="button" class="btn primary" (click)="secret.set(null)">Done</button></div>
+  </div>
+</py-dialog>
+
+<py-dialog [open]="!!revoking()" label="Revoke API key" (closed)="revoking.set(null)">
+  @if (revoking(); as k) {
+    <div class="dv-dlg">
+      <h2>Revoke {{ k.name }}?</h2>
+      <p>Programs using this key stop working right away. This can't be undone.</p>
+      <div class="dv-actions">
+        <button type="button" class="btn" data-close (click)="revoking.set(null)">Cancel</button>
+        <button type="button" class="btn primary" (click)="revoke()">Revoke key</button>
+      </div>
+    </div>
+  }
+</py-dialog>

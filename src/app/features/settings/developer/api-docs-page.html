@@ -1,0 +1,100 @@
+<div class="dv">
+  <section class="group dv-intro">
+    <div class="srow"><div class="l">
+      <b>Authentication</b>
+      <span>Create a key in <b>API keys</b> and send it as a bearer token. The key belongs to one portal, so no portal header is needed.</span>
+    </div></div>
+    <div class="dv-pad">
+      <py-code-block [code]="authExample" label="example request" />
+      <p class="muted">Base URL: <span class="mono">{{ baseUrl }}</span>. Every endpoint below needs the permission shown next to it; the key must have been given it, and the person who created the key must still have it.</p>
+    </div>
+    <div class="srow"><div class="l">
+      <b>Responses</b>
+      <span>Every response is <span class="mono">&#123;"success": true, "data": …&#125;</span> or <span class="mono">&#123;"success": false, "error": &#123;"code", "message", "details"&#125;&#125;</span>.</span>
+    </div></div>
+    <div class="dv-pad">
+      <div class="tblwrap">
+        <table class="tbl">
+          <thead><tr><th>Status</th><th>Code</th><th>Meaning</th></tr></thead>
+          <tbody>
+            @for (e of errors; track e[1]) {
+              <tr><td class="mono">{{ e[0] }}</td><td class="mono">{{ e[1] }}</td><td>{{ e[2] }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <py-code-block [code]="errorExample" label="error response" />
+    </div>
+  </section>
+
+  @if (failed()) {
+    <div class="notice err" role="alert"><span>The API docs could not be loaded. Try again in a moment.</span></div>
+  } @else if (endpoints() === null) {
+    <p class="muted">Loading…</p>
+  } @else {
+    <div class="dv-docs">
+      <nav class="dv-nav" aria-label="API sections">
+        <button type="button" [class.on]="tag() === null" (click)="tag.set(null)">All <span class="muted">{{ endpoints()?.length }}</span></button>
+        @for (t of tags(); track t.name) {
+          <button type="button" [class.on]="tag() === t.name" (click)="tag.set(t.name)">{{ t.name }} <span class="muted">{{ t.count }}</span></button>
+        }
+      </nav>
+      <div class="dv-list">
+        @for (s of sections(); track s.name) {
+          <h2 class="dv-h">{{ s.name }}</h2>
+          @for (e of s.items; track e.id) {
+            <article class="dv-ep" [class.open]="open() === e.id">
+              <button type="button" class="dv-eh" [attr.aria-expanded]="open() === e.id" (click)="toggle(e.id)">
+                <span class="dv-m" [attr.data-m]="e.method">{{ e.method }}</span>
+                <span class="mono dv-path">{{ e.path }}</span>
+                <span class="dv-sum">{{ e.summary }}</span>
+                @if (e.permission) { <span class="chip mono">{{ e.permission }}</span> }
+              </button>
+              @if (open() === e.id) {
+                <div class="dv-eb">
+                  @if (e.description) { <p>{{ e.description }}</p> }
+                  @if (e.permission) { <p class="muted">Needs the permission <span class="mono">{{ e.permission }}</span>.</p> }
+
+                  @if (e.parameters.length) {
+                    <h3>Parameters</h3>
+                    <div class="tblwrap"><table class="tbl">
+                      <thead><tr><th>Name</th><th>In</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+                      <tbody>
+                        @for (p of e.parameters; track p.name) {
+                          <tr><td class="mono">{{ p.name }}</td><td>{{ p.in }}</td><td class="mono">{{ p.schema?.type ?? 'string' }}{{ p.schema?.format ? ' (' + p.schema?.format + ')' : '' }}</td><td>{{ p.required ? 'yes' : 'no' }}</td><td>{{ p.description }}</td></tr>
+                        }
+                      </tbody>
+                    </table></div>
+                  }
+
+                  @if (e.body; as b) {
+                    <h3>Request body <span class="muted">application/json</span></h3>
+                    @if (b.fields.length) {
+                      <div class="tblwrap"><table class="tbl">
+                        <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Notes</th></tr></thead>
+                        <tbody>
+                          @for (f of b.fields; track f.name) {
+                            <tr><td class="mono">{{ f.name }}</td><td class="mono">{{ f.type }}</td><td>{{ f.required ? 'yes' : 'no' }}</td><td>{{ f.note }}</td></tr>
+                          }
+                        </tbody>
+                      </table></div>
+                    }
+                    <py-code-block [code]="b.example" label="request body" />
+                  }
+
+                  @for (r of e.responses; track r.status) {
+                    <h3>Response <span class="mono">{{ r.status }}</span> <span class="muted">{{ r.description }}</span></h3>
+                    @if (r.example) { <py-code-block [code]="r.example" label="response" /> }
+                  }
+
+                  <h3>Example request</h3>
+                  <py-code-block [code]="e.curl" label="curl command" />
+                </div>
+              }
+            </article>
+          }
+        }
+      </div>
+    </div>
+  }
+</div>

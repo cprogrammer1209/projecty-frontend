@@ -28,6 +28,12 @@ export const TASK_PAGES: NavPage[] = [
   { id: 'statuses', label: 'Statuses', icon: 'statuses', permission: 'CUSTOM_FIELDS_VIEW' },
 ];
 
+/** Developer tools: API keys, and the docs of the APIs a key may call (every member may read those). */
+export const DEVELOPER_PAGES: NavPage[] = [
+  { id: 'api-keys', label: 'API keys', icon: 'key', permission: 'API_KEYS_MANAGE' },
+  { id: 'api-docs', label: 'API docs', icon: 'book', permission: null },
+];
+
 export interface SoonModule {
   id: string;
   name: string;

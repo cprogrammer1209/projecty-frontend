@@ -1,0 +1,55 @@
+.lset .dv { display: grid; gap: 16px; }
+.lset .dv-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.lset .dv-bar p { margin: 0; }
+.lset .muted { color: var(--mut); }
+.lset .dv-pad { padding: 4px 16px 16px; display: grid; gap: 12px; }
+.lset .dv-pad p { margin: 0; }
+.lset .dv-intro .srow { border-top: 1px solid var(--bd); }
+.lset .dv-intro .srow:first-child { border-top: 0; }
+
+/* dialogs */
+.lset .dv-dlg, .dv-dlg { display: grid; gap: 14px; --py-dialog-width: 520px; }
+.dv-dlg h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.dv-dlg p { margin: 0; }
+.dv-f { display: grid; gap: 6px; font-weight: 500; }
+.dv-f .in { width: 100%; }
+.dv-perms { border: 1px solid var(--py-border); border-radius: 8px; padding: 10px 12px; display: grid; gap: 10px; margin: 0; }
+.dv-perms legend { padding: 0 6px; font-weight: 500; }
+.dv-pg { display: grid; gap: 6px; }
+.dv-chk { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; }
+.dv-chk input { margin-top: 3px; }
+.dv-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.dv-secret { display: flex; align-items: center; gap: 8px; border: 1px solid var(--py-border); border-radius: 8px; padding: 8px 10px; background: var(--py-surface-1); }
+.dv-secret code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 12.5px; }
+
+/* docs */
+.lset .dv-docs { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; align-items: start; }
+.lset .dv-nav { position: sticky; top: 16px; display: grid; gap: 2px; }
+.lset .dv-nav button { display: flex; justify-content: space-between; gap: 8px; text-align: left; border: 0; background: none; padding: 6px 10px; border-radius: var(--r); cursor: pointer; color: var(--tx2); }
+.lset .dv-nav button:hover { background: var(--hover); }
+.lset .dv-nav button.on { background: var(--sel); color: var(--tx); font-weight: 500; }
+.lset .dv-h { margin: 18px 0 8px; font-size: 14px; font-weight: 600; }
+.lset .dv-h:first-child { margin-top: 0; }
+.lset .dv-ep { border: 1px solid var(--bd); border-radius: var(--r); background: var(--card); margin-bottom: 8px; overflow: hidden; }
+.lset .dv-eh { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 9px 12px; cursor: pointer; text-align: left; color: var(--tx); flex-wrap: wrap; }
+.lset .dv-eh:hover { background: var(--hover); }
+.lset .dv-path { font-size: 12.5px; }
+.lset .dv-sum { color: var(--mut); flex: 1; min-width: 120px; }
+.lset .dv-m { display: inline-block; min-width: 54px; text-align: center; font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 4px; color: #fff; background: #5e6ad2; }
+.lset .dv-m[data-m='GET'] { background: #2f9e6f; }
+.lset .dv-m[data-m='POST'] { background: #4d7cf0; }
+.lset .dv-m[data-m='PUT'], .lset .dv-m[data-m='PATCH'] { background: #d9962b; }
+.lset .dv-m[data-m='DELETE'] { background: #cf4238; }
+.lset .dv-eb { border-top: 1px solid var(--bd); padding: 4px 14px 16px; display: grid; gap: 10px; }
+.lset .dv-eb h3 { margin: 10px 0 0; font-size: 12.5px; font-weight: 600; }
+.lset .dv-eb p { margin: 8px 0 0; }
+
+/* code block */
+.cb { position: relative; }
+.cb pre { margin: 0; padding: 12px 14px; border: 1px solid var(--bd, var(--py-border)); border-radius: 8px; background: var(--side, var(--py-surface-1)); overflow-x: auto; font-size: 12px; line-height: 1.55; }
+.cb-copy { position: absolute; top: 6px; right: 6px; }
+
+@media (max-width: 760px) {
+  .lset .dv-docs { grid-template-columns: 1fr; }
+  .lset .dv-nav { position: static; display: flex; flex-wrap: wrap; }
+}

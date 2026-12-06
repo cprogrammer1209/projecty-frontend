@@ -25,7 +25,7 @@ import { ThemeService } from '../../../core/theme/theme.service';
 import { SaveBarService } from '../../../core/ui/save-bar.service';
 import { ToastService } from '../../../core/ui/toast.service';
 import { Icon } from '../../../shared/ui/icon/icon';
-import { PORTAL_PAGES, PROJECT_PAGES, SOON_MODULES, TASK_PAGES } from './settings-nav';
+import { DEVELOPER_PAGES, PORTAL_PAGES, PROJECT_PAGES, SOON_MODULES, TASK_PAGES } from './settings-nav';
 
 interface PaletteEntry {
   label: string;
@@ -98,6 +98,10 @@ export class SettingsShell {
     TASK_PAGES.filter((p) => !p.permission || this.portal.can(p.permission)),
   );
 
+  protected readonly developerPages = computed(() =>
+    DEVELOPER_PAGES.filter((p) => !p.permission || this.portal.can(p.permission)),
+  );
+
   protected readonly page = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
@@ -127,6 +131,12 @@ export class SettingsShell {
         label: 'Tasks › ' + p.label,
         hint: 'Tasks',
         url: `${base}tasks/${p.id}`,
+        icon: p.icon,
+      })),
+      ...this.developerPages().map((p) => ({
+        label: 'Developer › ' + p.label,
+        hint: 'Developer',
+        url: `${base}developer/${p.id}`,
         icon: p.icon,
       })),
       ...SOON_MODULES.map((m) => ({ label: m.name, hint: 'Soon', url: base + m.id, icon: m.id })),

@@ -23,7 +23,8 @@ export type Permission =
   | 'TASKS_DELETE'
   | 'AUTOMATION_VIEW'
   | 'AUTOMATION_MANAGE'
-  | 'AUTOMATION_EXECUTE';
+  | 'AUTOMATION_EXECUTE'
+  | 'API_KEYS_MANAGE';
 
 export interface MyMembership {
   profileId: string;

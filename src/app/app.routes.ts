@@ -224,6 +224,20 @@ export const routes: Routes = [
         canActivate: [permissionGuard('CUSTOM_FIELDS_VIEW')],
         loadComponent: () => import('./features/settings/statuses/task-statuses-page').then((m) => m.TaskStatusesPage),
       },
+      { path: 'developer', pathMatch: 'full', redirectTo: 'developer/api-keys' },
+      {
+        path: 'developer/api-keys',
+        title: 'API keys' + TITLE_SUFFIX,
+        data: { heading: ['API keys', 'Let your own programs use ProjectY. A key acts as you, with only the permissions you give it.'], width: 'wide' },
+        canActivate: [permissionGuard('API_KEYS_MANAGE')],
+        loadComponent: () => import('./features/settings/developer/api-keys-page').then((m) => m.ApiKeysPage),
+      },
+      {
+        path: 'developer/api-docs',
+        title: 'API docs' + TITLE_SUFFIX,
+        data: { heading: ['API docs', 'The APIs an API key can call, with what to send and what comes back.'], width: 'wide' },
+        loadComponent: () => import('./features/settings/developer/api-docs-page').then((m) => m.ApiDocsPage),
+      },
       {
         // Issues, Documents and Time tracking: their settings arrive with the modules.
         path: ':module',
