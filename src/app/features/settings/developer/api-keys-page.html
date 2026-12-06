@@ -1,6 +1,6 @@
 <div class="dv">
   <div class="dv-bar">
-    <p class="muted">Send a key as <span class="mono">Authorization: Bearer &lt;key&gt;</span>. See the <a [routerLink]="['../api-docs']">API docs</a> for what it can call.</p>
+    <p class="muted">Send a key as <span class="mono">Authorization: Bearer &lt;key&gt;</span>. @if (docsUrl) { See the <a [href]="docsUrl" target="_blank" rel="noopener">API docs</a> for what it can call. }</p>
     <button type="button" class="btn primary" (click)="openCreate()"><py-icon name="plus" />Create API key</button>
   </div>
 

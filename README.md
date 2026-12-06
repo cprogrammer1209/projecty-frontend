@@ -20,7 +20,7 @@ Automation item to the sidebar, the Automation tab on a task (`?tab=automation`)
 per-record list from the remote.
 
 The remote is found through `AUTOMATION_REMOTE_URL` (the address of its `remoteEntry.json`), written to `public/config.json` next to
-`API_GATEWAY_URL` by `scripts/write-config.mjs` (from the environment or `.env`) and by the Docker entrypoint:
+`API_GATEWAY_URL` (and `API_DOCS_URL`, the API docs site that Settings > Developer links to; empty hides the link) by `scripts/write-config.mjs` (from the environment or `.env`) and by the Docker entrypoint:
 
 ```bash
 AUTOMATION_REMOTE_URL=http://localhost:4400/remoteEntry.json npm start   # with the remote running: cd ../automation-frontend && npm start

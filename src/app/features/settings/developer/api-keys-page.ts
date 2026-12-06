@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, ViewEncapsulation, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
+import { ApiConfig } from '../../../core/api/api-config';
 import { ApiError } from '../../../core/api/api.types';
 import { ApiKey, ApiKeyApi } from '../../../core/apikey/api-key.api';
 import { Permission } from '../../../core/member/member.api';
@@ -57,13 +57,14 @@ const EXPIRY_OPTIONS: { label: string; days: number | null }[] = [
  */
 @Component({
   selector: 'py-api-keys-page',
-  imports: [Dialog, Icon, PyDatePipe, RouterLink],
+  imports: [Dialog, Icon, PyDatePipe],
   templateUrl: './api-keys-page.html',
   styleUrl: './developer.scss',
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ApiKeysPage implements OnInit {
+  protected readonly docsUrl = inject(ApiConfig).apiDocsUrl;
   private readonly api = inject(ApiKeyApi);
   private readonly toast = inject(ToastService);
   private readonly portal = inject(ActivePortalService);

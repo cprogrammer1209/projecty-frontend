@@ -233,12 +233,6 @@ export const routes: Routes = [
         loadComponent: () => import('./features/settings/developer/api-keys-page').then((m) => m.ApiKeysPage),
       },
       {
-        path: 'developer/api-docs',
-        title: 'API docs' + TITLE_SUFFIX,
-        data: { heading: ['API docs', 'The APIs an API key can call, with what to send and what comes back.'], width: 'wide' },
-        loadComponent: () => import('./features/settings/developer/api-docs-page').then((m) => m.ApiDocsPage),
-      },
-      {
         // Issues, Documents and Time tracking: their settings arrive with the modules.
         path: ':module',
         title: 'Settings' + TITLE_SUFFIX,

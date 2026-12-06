@@ -19,6 +19,7 @@ import {
 } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 
+import { ApiConfig } from '../../../core/api/api-config';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ActivePortalService } from '../../../core/portal/active-portal.service';
 import { ThemeService } from '../../../core/theme/theme.service';
@@ -70,6 +71,7 @@ export class SettingsShell {
   private readonly router = inject(Router);
   private readonly portal = inject(ActivePortalService);
   private readonly auth = inject(AuthService);
+  protected readonly docsUrl = inject(ApiConfig).apiDocsUrl;
   protected readonly theme = inject(ThemeService);
   protected readonly saveBar = inject(SaveBarService);
   protected readonly toasts = inject(ToastService);

@@ -59,6 +59,11 @@
               <py-icon [name]="p.icon" /><span>{{ p.label }}</span>
             </a>
           }
+          @if (docsUrl) {
+            <a class="ni" [href]="docsUrl" target="_blank" rel="noopener">
+              <py-icon name="book" /><span>API docs</span>
+            </a>
+          }
         </div>
         @for (m of soon; track m.id) {
           <a class="ni dim" [routerLink]="link(m.id)" routerLinkActive ariaCurrentWhenActive="page">

@@ -12,6 +12,8 @@ FROM nginx:1.27-alpine
 ENV API_GATEWAY_URL=http://localhost:8080
 # The Automation micro-frontend's remoteEntry.json, as the browser reaches it (empty: the Automation module is hidden).
 ENV AUTOMATION_REMOTE_URL=
+# The API docs site, as the browser reaches it (empty: no API docs link in Settings > Developer).
+ENV API_DOCS_URL=
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY docker/40-write-config.sh /docker-entrypoint.d/40-write-config.sh
 COPY --from=build /app/dist/frontend/browser /usr/share/nginx/html
