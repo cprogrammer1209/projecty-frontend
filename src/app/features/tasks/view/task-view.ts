@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, effect, inject, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, effect, inject, input, untracked } from '@angular/core';
 
+import { FilterPanel } from '../../../shared/list-view/filter-panel';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { TvBoard } from './tv-board';
@@ -23,7 +25,7 @@ import { TvToolbar } from './tv-toolbar';
  */
 @Component({
   selector: 'py-task-view',
-  imports: [TvToolbar, TvList, TvBoard, TvBulkBar, TvDisplayMenu, TvPicker, TvNewTask, TvPalette, TvPeek, Dialog, Icon],
+  imports: [TvToolbar, TvList, TvBoard, TvBulkBar, TvDisplayMenu, TvPicker, TvNewTask, TvPalette, TvPeek, Dialog, Icon, FilterPanel, NgTemplateOutlet],
   providers: [TvStore],
   templateUrl: './task-view.html',
   host: {
@@ -36,23 +38,29 @@ export class TaskView implements OnInit {
   readonly state = input.required<TvState>();
   /** A message to show on arrival (e.g. "WEB-T4 moved to the trash."). */
   readonly notice = input<string | null>(null);
+  /** A saved view to open (`?view=` of the screen). */
+  readonly viewId = input<string | null>(null);
 
   protected readonly store = inject(TvStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly statuses = inject(TvStatuses);
 
   protected readonly commands = computed<TvCommand[]>(() => {
-    const st = this.state();
-    const save = (): void => st.save();
+    const session = this.store.session;
     return [
       ...(this.store.canCreateAny() ? [{ label: 'Create new task', run: () => this.store.openNew() }] : []),
-      { label: 'Switch to list view', run: () => { st.view.set('list'); save(); } },
-      { label: 'Switch to board view', run: () => { st.view.set('board'); save(); } },
-      ...this.store.groupChoices().map((g) => ({ label: `Group by ${g.label.toLowerCase()}`, run: () => { st.group.set(g.id); save(); } })),
+      { label: 'Switch to list view', run: () => session.change({ mode: 'list' }, 'mode') },
+      { label: 'Switch to board view', run: () => session.change({ mode: 'board' }, 'mode') },
+      ...this.store.groupChoices().map((g) => ({ label: `Group by ${g.label.toLowerCase()}`, run: () => session.change({ groupBy: g.id }, 'group') })),
     ];
   });
 
   constructor() {
+    // the address moved to another ?view= while the screen stays open
+    effect(() => {
+      const id = this.viewId();
+      untracked(() => this.store.session?.openFromUrl(id));
+    });
     // keep the focused row in sight when J/K moves it
     effect(() => {
       const id = this.store.focus();
@@ -65,7 +73,7 @@ export class TaskView implements OnInit {
     this.statuses.clear();
     this.store.people.load();
     this.store.notice.set(this.notice());
-    this.store.init(this.source(), this.state());
+    this.store.init(this.source(), this.state(), this.viewId());
   }
 
   /** Reload (a screen calls this after it changed something, e.g. a task list). */
@@ -98,7 +106,7 @@ export class TaskView implements OnInit {
       s.palette.set(true);
       return;
     }
-    if (s.menu() || s.toolbarMenu() || s.newTask() || s.palette() || s.confirm() || document.querySelector('py-dialog .overlay')) return;
+    if (s.menu() || s.toolbarMenu() || s.session.dialog() || s.newTask() || s.palette() || s.confirm() || document.querySelector('py-dialog .overlay')) return;
     if (e.key === 'Escape') {
       if (typing) {
         if (!el.closest('#tv-peek')) el.blur();

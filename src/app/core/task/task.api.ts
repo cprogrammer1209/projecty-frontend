@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { unwrap } from '../api/api-error';
 import { AppResponse } from '../api/api.types';
 import { Layout } from '../customfield/layout.api';
+import { FieldDef, ListPage, ListQuery } from '../list-query/list-query';
 import { ProjectDetail } from '../project/project.api';
 
 export type TaskPriority = 'NONE' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
@@ -183,6 +184,12 @@ export interface TaskPatch {
   customValues?: Record<string, unknown>;
 }
 
+/** The body of POST /tasks/query: the list query plus where to look. */
+export interface TaskListQuery extends ListQuery {
+  scope: 'mine' | 'all';
+  projectId?: string;
+}
+
 const BASE = '/api/work';
 
 /** The Work service: task lists, tasks and comments of the active portal (X-Portal-Id). */
@@ -229,6 +236,18 @@ export class TaskApi {
       if (v !== undefined && v !== '' && v !== null) params = params.set(k, String(v));
     }
     return this.http.get<AppResponse<PortalTaskPage>>(`${BASE}/tasks`, { params }).pipe(unwrap());
+  }
+
+  /** The task lists (project tab, My Tasks, All Tasks): the server filters, searches, sorts, groups and pages (POST /tasks/query). */
+  query(query: TaskListQuery): Observable<ListPage<PortalTask>> {
+    return this.http.post<AppResponse<ListPage<PortalTask>>>(`${BASE}/tasks/query`, query).pipe(unwrap());
+  }
+
+  /** The fields a task list can filter and show; for a project, only what its layout can hold. */
+  fields(projectId?: string): Observable<FieldDef[]> {
+    let params = new HttpParams();
+    if (projectId) params = params.set('projectId', projectId);
+    return this.http.get<AppResponse<FieldDef[]>>(`${BASE}/tasks/fields`, { params }).pipe(unwrap());
   }
 
   create(projectId: string, input: TaskInput): Observable<Task> {

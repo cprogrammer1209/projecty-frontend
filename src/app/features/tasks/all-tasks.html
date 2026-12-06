@@ -10,7 +10,7 @@
 </nav>
 @if (sources) {
   @switch (current()) {
-    @case ('mine') { <py-task-view [source]="sources.mine" [state]="states.mine" /> }
-    @case ('all') { <py-task-view [source]="sources.all" [state]="states.all" /> }
+    @case ('mine') { <py-task-view [source]="sources.mine" [state]="states.mine" [viewId]="viewParam() ?? null" /> }
+    @case ('all') { <py-task-view [source]="sources.all" [state]="states.all" [viewId]="viewParam() ?? null" /> }
   }
 }

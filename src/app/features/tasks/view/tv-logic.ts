@@ -1,7 +1,10 @@
 import { LayoutStatus } from '../../../core/customfield/layout.api';
 import { TaskPriority } from '../../../core/task/task.api';
 import { DUE_BUCKETS, dueBucket } from '../task-ui';
-import { PRIO_LABEL, PRIO_ORDER, TvData, TvFilter, TvGroup, TvGroupId, TvTask } from './tv-model';
+import { PRIO_LABEL, PRIO_ORDER, TvData, TvGroup, TvGroupId, TvTask } from './tv-model';
+
+/** The server's group counts as a map from group id to count. */
+export const groupCounts = (groups: { id: string; count: number }[] | null | undefined): Record<string, number> => Object.fromEntries((groups ?? []).map((g) => [g.id, g.count]));
 
 export const statusKey = (name: string): string => name.toLowerCase();
 
@@ -21,45 +24,20 @@ export function statusGroups(d: TvData): { id: string; label: string; status: La
   return d.projects.length === 1 ? all : [...all.filter((g) => g.status.statusType !== 'CLOSED'), ...all.filter((g) => g.status.statusType === 'CLOSED')];
 }
 
-export const isFiltered = (f: TvFilter): boolean => !!(f.q.trim() || f.status.length || f.owner.length || f.priority.length || f.project.length || f.tag.length);
-
-export interface VisibleOptions {
-  showArchived: boolean;
-  showSub: boolean;
-  showClosed: boolean;
-  mine: boolean;
-}
-
-export function visibleTasks(d: TvData, f: TvFilter, o: VisibleOptions): TvTask[] {
-  const q = f.q.trim().toLowerCase();
-  const archived = new Set(d.lists.filter((l) => l.archived).map((l) => l.id));
-  const filtering = isFiltered(f);
-  return d.tasks.filter((t) => {
-    if (!o.showArchived && archived.has(t.listId)) return false;
-    if (o.mine && !o.showClosed && t.statusType === 'CLOSED') return false;
-    if (!(o.showSub || filtering) && t.parentId) return false;
-    if (f.status.length && !f.status.includes(statusKey(t.statusName))) return false;
-    if (f.priority.length && !f.priority.includes(t.priority)) return false;
-    if (f.owner.length && !(t.ownerIds.length ? t.ownerIds.some((x) => f.owner.includes(x)) : f.owner.includes('none'))) return false;
-    if (f.project.length && !f.project.includes(t.projectId)) return false;
-    if (f.tag.length && !t.tags.some((x) => f.tag.includes(x))) return false;
-    if (q && !(t.title.toLowerCase().includes(q) || t.key.toLowerCase().includes(q) || t.tags.some((x) => x.toLowerCase().includes(q)))) return false;
-    return true;
-  });
-}
-
 export interface GroupOptions {
   portal: boolean;
   showArchived: boolean;
   filtered: boolean;
   /** The board keeps every priority as a column, so a card can be dropped on an empty one. */
   board: boolean;
+  /** The server's count per group over the whole result. */
+  counts: Record<string, number>;
   people: { userId: string; fullName: string }[];
 }
 
 /** The groups of the visible tasks by `key`. Status and list groups keep their empty ones (unless filtering or in the portal). */
 export function buildGroups(d: TvData, tasks: TvTask[], key: TvGroupId, o: GroupOptions): TvGroup[] {
-  const mk = (id: string, label: string, extra: Partial<TvGroup> = {}): TvGroup => ({ id, label, items: [], ...extra });
+  const mk = (id: string, label: string, extra: Partial<TvGroup> = {}): TvGroup => ({ id, label, items: [], count: 0, ...extra });
   let gs: TvGroup[];
   if (key === 'status') gs = statusGroups(d).map((g) => mk(g.id, g.label, { status: g.status }));
   else if (key === 'priority') gs = PRIO_ORDER.map((p) => mk(p, PRIO_LABEL[p], { prio: p }));
@@ -84,7 +62,9 @@ export function buildGroups(d: TvData, tasks: TvTask[], key: TvGroupId, o: Group
     g.items.push(t);
   }
   if (key === 'list' && o.portal) gs.sort((a, b) => a.label.localeCompare(b.label));
+  // a group's count is the server's (every task in it), not just the page loaded so far; a group whose tasks are on a later page still shows
+  for (const g of gs) g.count = key === 'none' ? d.total : o.counts[g.id] ?? g.items.length;
   const keepEmpty = ((key === 'status' || key === 'list') && !o.filtered && !o.portal) || (o.board && !o.filtered && key === 'priority');
-  return keepEmpty ? gs : gs.filter((g) => g.items.length);
+  return keepEmpty ? gs : gs.filter((g) => g.items.length || g.count > 0);
 }
 

@@ -6,12 +6,13 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { LayoutStatus } from '../../../core/customfield/layout.api';
 import { PortalPeople } from '../../../core/member/portal-people.service';
 import { ActivePortalService } from '../../../core/portal/active-portal.service';
+import { PAGE_SIZE } from '../../../core/list-query/list-query';
+import { ListViewDeps, ListViewSession } from '../../../shared/list-view/list-view-session';
 import { TaskApi, TaskInput, TaskPatch, TaskPriority } from '../../../core/task/task.api';
 import { addDays, propertyError, todayIn, weekEnd } from '../task-ui';
-import { GroupOptions, buildGroups, isFiltered, statusGroups, statusKey, statusesOf, visibleTasks } from './tv-logic';
-import {
-  FILTER_KEYS, PRIO_LABEL, PRIO_ORDER, TV_GROUPS, TvData, TvFilterKey, TvGroup, TvGroupId, TvIcon, TvItem, TvMenuSpec, TvProject, TvSource, TvTask,
-} from './tv-model';
+import { GroupOptions, buildGroups, statusKey, statusesOf } from './tv-logic';
+import { TV_GROUPS, TvData, TvGroup, TvGroupId, TvIcon, TvItem, TvMenuSpec, TvProject, TvSource, TvTask, TvView } from './tv-model';
+import { PRIO_LABEL, PRIO_ORDER } from './tv-model';
 import { TvState } from './tv-state';
 
 const TOAST_MS = 3200;
@@ -51,11 +52,14 @@ export class TvStore {
   private readonly api = inject(TaskApi);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  private readonly viewDeps = inject(ListViewDeps);
   readonly active = inject(ActivePortalService);
   readonly people = inject(PortalPeople);
 
   source!: TvSource;
   state!: TvState;
+  /** The list's filters, columns, sort, grouping and saved views (shared with the Projects list). */
+  session!: ListViewSession;
 
   readonly data = signal<TvData | null>(null);
   readonly error = signal<string | null>(null);
@@ -72,54 +76,89 @@ export class TvStore {
   readonly palette = signal(false);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private loadId = 0;
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  readonly loadingMore = signal(false);
 
-  readonly filtered = computed(() => isFiltered(this.state.filter()));
-  readonly visible = computed(() => {
-    const d = this.data();
-    return d ? visibleTasks(d, this.state.filter(), { showArchived: this.state.showArchived(), showSub: this.state.showSub(), showClosed: this.state.showClosed(), mine: this.source.mine }) : [];
-  });
+  readonly filtered = computed(() => !!this.state.q().trim() || this.session.activeRules().length > 0);
+  /** What the server returned so far (every page loaded): it already applied the search, the rules and the Show options. */
+  readonly visible = computed(() => this.data()?.tasks ?? []);
+  readonly view = computed<TvView>(() => this.session.cfg().mode);
+  readonly group = computed<TvGroupId>(() => (this.session.cfg().groupBy as TvGroupId | null) ?? this.state.defaults.group);
+  readonly show = computed(() => this.session.cfg().show);
   /** The grouping the screen is drawn with: the board has no "none" or "due" columns (they fall back to status). */
   readonly groupKey = computed<TvGroupId>(() => {
-    const g = this.state.group();
-    return this.state.view() === 'board' && (g === 'none' || g === 'due') ? 'status' : g;
+    const g = this.group();
+    return this.view() === 'board' && (g === 'none' || g === 'due') ? 'status' : g;
   });
   readonly groups = computed<TvGroup[]>(() => {
     const d = this.data();
     if (!d) return [];
-    const o: GroupOptions = { portal: this.source.portal, showArchived: this.state.showArchived(), filtered: this.filtered(), board: this.state.view() === 'board', people: this.people.activeMembers() };
+    const o: GroupOptions = { portal: this.source.portal, showArchived: !!this.show().archivedLists, filtered: this.filtered(), board: this.view() === 'board', counts: d.groupCount, people: this.people.activeMembers() };
     return buildGroups(d, this.visible(), this.groupKey(), o);
   });
   /** Task ids in the order they are on screen (folded groups leave theirs out), for J/K and peek stepping. */
   readonly order = computed<string[]>(() => {
-    const board = this.state.view() === 'board';
+    const board = this.view() === 'board';
     const fold = this.state.fold();
     return this.groups().flatMap((g) => (!board && fold[`${this.groupKey()}:${g.id}`] ? [] : g.items.map((t) => t.id)));
   });
   readonly canCreateAny = computed(() => !!this.data()?.projects.some((p) => p.canCreate));
   readonly me = computed(() => this.auth.me());
 
-  init(source: TvSource, state: TvState): void {
+  init(source: TvSource, state: TvState, viewId: string | null = null): void {
     this.source = source;
     this.state = state;
-    void this.refresh();
+    this.session = new ListViewSession(
+      {
+        entity: 'TASK',
+        listKey: `tasks:${source.key}`,
+        defaults: { columns: ['key', 'status', 'title', ...(source.portal ? ['project'] : []), 'owners', 'dueDate'], groupBy: state.defaults.group, mode: 'list', show: { subtasks: state.defaults.showSub } },
+        fields: () => this.api.fields(source.lockedProjectId ?? undefined),
+        initialViewId: viewId,
+        onChange: (reason) => {
+          if (reason !== 'views') void this.refresh({ reset: true });
+        },
+      },
+      this.viewDeps,
+    );
+    void this.refresh({ reset: true });
   }
 
   /* ---------- data ---------- */
-  async refresh(): Promise<void> {
+  /**
+   * Ask the server. A change or a refresh asks for as many rows as are loaded now (so the list does not shrink back to one page);
+   * `reset` starts again from the first page (a new filter, search, sort or view); `more` appends the next page.
+   */
+  async refresh(o: { more?: boolean; reset?: boolean } = {}): Promise<void> {
     const id = ++this.loadId;
     try {
-      const raw = await this.source.load();
+      if (!this.session.loaded()) await this.session.load();
+      const prev = this.data();
+      const size = o.more ? PAGE_SIZE : Math.max(PAGE_SIZE, o.reset || !prev ? 0 : prev.tasks.length);
+      const key = this.groupKey();
+      const query = this.session.buildQuery(this.state.q().trim(), { groupBy: key === 'none' ? null : key, page: { size, ...(o.more && prev?.next ? { cursor: prev.next } : {}) } });
+      const raw = await this.source.load(query);
       if (id !== this.loadId) return;
       const today = todayIn(this.active.timeZone());
       const byProject = Object.fromEntries(raw.projects.map((p) => [p.id, p]));
-      this.data.set({ ...raw, byProject, today, weekEnd: weekEnd(today, this.active.portal()?.weekStart ?? 'MONDAY') });
+      const tasks = o.more && prev ? [...prev.tasks, ...raw.tasks] : raw.tasks;
+      const layouts = o.more && prev ? { ...prev.layouts, ...raw.layouts } : raw.layouts;
+      this.data.set({ ...raw, tasks, layouts, byProject, today, weekEnd: weekEnd(today, this.active.portal()?.weekStart ?? 'MONDAY') });
       this.error.set(null);
-      const ids = new Set(raw.tasks.map((t) => t.id));
+      const ids = new Set(tasks.map((t) => t.id));
       const kept = [...this.checked()].filter((x) => ids.has(x));
       if (kept.length !== this.checked().size) this.checked.set(new Set(kept));
     } catch (err) {
       if (id === this.loadId) this.error.set((err as Error).message);
     }
+    this.loadingMore.set(false);
+  }
+
+  /** The next page of the same query ("Load more"). */
+  loadMore(): void {
+    if (this.loadingMore() || !this.data()?.next) return;
+    this.loadingMore.set(true);
+    void this.refresh({ more: true });
   }
 
   byId(id: string): TvTask | undefined {
@@ -184,46 +223,18 @@ export class TvStore {
     this.state.save();
   }
 
-  /* ---------- filters ---------- */
+  /* ---------- search ---------- */
+  /** The search text goes to the server (after a short pause while typing). */
   setQuery(q: string): void {
-    this.state.filter.update((f) => ({ ...f, q }));
+    this.state.q.set(q);
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => void this.refresh({ reset: true }), 250);
   }
 
-  toggleFilter(key: TvFilterKey, value: string): void {
-    this.state.filter.update((f) => ({ ...f, [key]: f[key].includes(value) ? f[key].filter((x) => x !== value) : [...f[key], value] }));
-  }
-
-  clearFilter(key: TvFilterKey | 'q'): void {
-    this.state.filter.update((f) => ({ ...f, [key]: key === 'q' ? '' : [] }));
-  }
-
+  /** Clears the search and every filter rule. */
   clearAllFilters(): void {
-    this.state.filter.update((f) => ({ ...f, q: '', ...Object.fromEntries(FILTER_KEYS.map((k) => [k, []])) }));
-  }
-
-  /** The filter categories on offer, with the label of one value. */
-  filterDefs(): { key: TvFilterKey; label: string; name: (v: string) => string }[] {
-    const d = this.data();
-    return [
-      { key: 'status', label: 'Status', name: (v) => (d ? statusGroups(d).find((g) => g.id === v)?.label : undefined) ?? v },
-      { key: 'priority', label: 'Priority', name: (v) => PRIO_LABEL[v as TaskPriority] ?? v },
-      { key: 'owner', label: 'Owner', name: (v) => (v === 'none' ? 'Unassigned' : this.people.nameOf(v)) },
-      ...(this.source.portal ? [{ key: 'project' as TvFilterKey, label: 'Project', name: (v: string) => d?.byProject[v]?.name ?? v }] : []),
-      { key: 'tag', label: 'Tag', name: (v) => v },
-    ];
-  }
-
-  filterItems(key: TvFilterKey): TvItem[] {
-    const d = this.data();
-    if (!d) return [];
-    const f = this.state.filter()[key];
-    const items: TvItem[] =
-      key === 'status' ? statusGroups(d).map((g) => ({ id: g.id, label: g.label, icon: this.statusIcon(g.status) }))
-      : key === 'priority' ? PRIO_ORDER.map((p) => ({ id: p, label: PRIO_LABEL[p], icon: { k: 'prio', p } as TvIcon }))
-      : key === 'owner' ? [...this.people.activeMembers().map((p) => ({ id: p.userId, label: p.fullName, icon: { k: 'person', name: p.fullName } as TvIcon })), { id: 'none', label: 'Unassigned', icon: { k: 'person', name: null } as TvIcon }]
-      : key === 'project' ? d.projects.map((p) => ({ id: p.id, label: p.name }))
-      : [...new Set(d.tasks.flatMap((t) => t.tags))].sort().map((x) => ({ id: x, label: x, tag: true }));
-    return items.map((i) => ({ ...i, on: f.includes(i.id) }));
+    this.state.q.set('');
+    this.session.change({ rules: [] }, 'filter');
   }
 
   /* ---------- changes ---------- */

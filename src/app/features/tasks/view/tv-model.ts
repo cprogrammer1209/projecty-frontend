@@ -1,7 +1,9 @@
 import { LayoutStatus } from '../../../core/customfield/layout.api';
+import { ListQuery } from '../../../core/list-query/list-query';
 import { Task, TaskList, TaskPriority } from '../../../core/task/task.api';
 
 export type TvView = 'list' | 'board';
+
 export type TvGroupId = 'status' | 'list' | 'owner' | 'priority' | 'due' | 'none';
 
 export const TV_GROUPS: { id: TvGroupId; label: string }[] = [
@@ -33,9 +35,16 @@ export interface TvProject {
   taskLayoutId?: string | null;
 }
 
-/** What a screen hands the view after loading. */
+/** What a screen hands the view after loading one page of the server's answer. */
 export interface TvLoaded {
+  /** One page of the tasks the server returned for the query. */
   tasks: TvTask[];
+  /** Every match, not only this page. */
+  total: number;
+  /** The cursor of the next page; null when this was the last. */
+  next: string | null;
+  /** How many tasks each group has over the whole result (group id to count), when the query grouped. */
+  groupCount: Record<string, number>;
   projects: TvProject[];
   lists: TaskList[];
   /** Statuses by task layout id (a task's own layout decides its statuses). */
@@ -47,18 +56,6 @@ export interface TvData extends TvLoaded {
   today: string;
   weekEnd: string;
 }
-
-export interface TvFilter {
-  q: string;
-  status: string[];
-  owner: string[];
-  priority: string[];
-  project: string[];
-  tag: string[];
-}
-export type TvFilterKey = 'status' | 'owner' | 'priority' | 'project' | 'tag';
-export const FILTER_KEYS: TvFilterKey[] = ['status', 'owner', 'priority', 'project', 'tag'];
-export const emptyFilter = (): TvFilter => ({ q: '', status: [], owner: [], priority: [], project: [], tag: [] });
 
 /** The part of a screen's wiring the shared view needs. */
 export interface TvSource {
@@ -73,13 +70,16 @@ export interface TvSource {
   /** Where the task page's back link returns to. */
   from: '' | 'tasks' | 'tasks-all';
   emptyHint: string;
-  load(): Promise<TvLoaded>;
+  /** Ask the server for one page of the list (the screen adds its scope: a project, My Tasks or All Tasks). */
+  load(query: ListQuery): Promise<TvLoaded>;
 }
 
 export interface TvGroup {
   id: string;
   label: string;
   items: TvTask[];
+  /** Tasks in the group over the whole result (the server's count), not only the loaded ones. */
+  count: number;
   status?: LayoutStatus;
   prio?: TaskPriority;
   /** Owner grouping: the person's id ('none' = unassigned). */

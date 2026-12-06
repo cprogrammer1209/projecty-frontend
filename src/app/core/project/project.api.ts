@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { unwrap } from '../api/api-error';
 import { AppResponse } from '../api/api.types';
 import { Layout } from '../customfield/layout.api';
+import { FieldDef, ListPage, ListQuery } from '../list-query/list-query';
 
 export type ProjectVisibility = 'PUBLIC' | 'PRIVATE';
 export type ProjectRole = 'MANAGER' | 'MEMBER';
@@ -102,6 +103,16 @@ export class ProjectApi {
 
   list(): Observable<Project[]> {
     return this.http.get<AppResponse<Project[]>>('/api/work/projects').pipe(unwrap());
+  }
+
+  /** The Projects list: the server filters, searches, sorts and pages (POST /projects/query). */
+  query(query: ListQuery): Observable<ListPage<Project>> {
+    return this.http.post<AppResponse<ListPage<Project>>>('/api/work/projects/query', query).pipe(unwrap());
+  }
+
+  /** The fields a project list can filter and show: the project's own and every active custom field. */
+  fields(): Observable<FieldDef[]> {
+    return this.http.get<AppResponse<FieldDef[]>>('/api/work/projects/fields').pipe(unwrap());
   }
 
   listTrash(): Observable<Project[]> {

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { FieldDef } from '../../../core/list-query/list-query';
 import { PyDayPipe } from '../../../shared/pipes/py-day.pipe';
 import { isOverdue } from '../task-ui';
 import { TvGlyph, TvOwners, TvUiIcon } from './tv-glyph';
@@ -35,6 +36,13 @@ export class TvRow {
   protected readonly statusIcon = computed(() => this.store.taskStatusIcon(this.task()));
   protected readonly overdue = computed(() => isOverdue(this.task(), this.store.data()?.today));
   protected readonly prioLabel = computed(() => PRIO_LABEL[this.task().priority]);
+
+  /** A column without a cell of its own: the value as text (a custom field's answer too). */
+  protected text(f: FieldDef): string {
+    const t = this.task();
+    const v: unknown = f.field === 'workHours' ? t.workHours : f.field === 'statusType' ? t.statusType : f.field === 'isSubtask' ? !!t.parentId : f.field === 'overdue' ? this.overdue() : t.customValues?.[f.field];
+    return f.field === 'statusType' ? (t.statusType === 'CLOSED' ? 'Closed' : 'Open') : this.store.session.cellText(f, v);
+  }
 
   protected pick(kind: 'status' | 'priority' | 'owner' | 'due', event: Event): void {
     event.stopPropagation();

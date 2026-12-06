@@ -1,4 +1,17 @@
 <div class="tlist" id="tv-list">
+  <div class="tv-colhead" role="row">
+    <span class="ch" style="width: 20px"></span>
+    @for (c of store.session.columns(); track c.field) {
+      @if (c.sortable) {
+        <button type="button" class="ch sortable" [class.title]="!!c.pinned" [style.width.px]="c.pinned ? null : c.width" [attr.data-sort]="c.field" [title]="'Sort by ' + c.label"
+                [attr.aria-sort]="store.session.cfg().sort?.field === c.field ? (store.session.cfg().sort?.dir === 'desc' ? 'descending' : 'ascending') : null" (click)="store.session.toggleSort(c.field)">
+          {{ c.label }}@if (store.session.cfg().sort?.field === c.field) { {{ store.session.cfg().sort?.dir === 'desc' ? '▼' : '▲' }} }
+        </button>
+      } @else {
+        <span class="ch" [class.title]="!!c.pinned" [style.width.px]="c.pinned ? null : c.width">{{ c.label }}</span>
+      }
+    }
+  </div>
   @for (g of store.groups(); track g.id) {
     @let key = store.groupKey();
     @let shut = !!store.state.fold()[key + ':' + g.id];
@@ -8,7 +21,7 @@
           <span class="car"><py-tv-icon n="car" [size]="12" /></span>
         </button>
         @if (store.groupIcon(g, key); as ic) { <py-tv-glyph [icon]="ic" [size]="key === 'owner' ? 16 : 14" /> }
-        <span class="gname">{{ g.label }}</span><span class="gcount cnt">{{ g.items.length }}</span>
+        <span class="gname">{{ g.label }}</span><span class="gcount cnt">{{ g.count }}</span>
         @if (g.list; as l) {
           @if (l.visibility === 'EXTERNAL') { <span class="chip">External</span> }
           @if (l.archived) { <span class="chip">Archived</span> }

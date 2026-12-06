@@ -4,7 +4,7 @@
     <section class="col" [class.over]="over() === g.id" [attr.data-col]="g.id" [attr.aria-label]="g.label" (dragover)="dragOver($event, g)" (drop)="drop($event, g)">
       <h3>
         @if (store.groupIcon(g, key); as ic) { <py-tv-glyph [icon]="ic" [size]="key === 'owner' ? 16 : 14" /> }
-        <span class="gname">{{ g.label }}</span><span class="cnt gcount">{{ g.items.length }}</span><span class="sp"></span>
+        <span class="gname">{{ g.label }}</span><span class="cnt gcount">{{ g.count }}</span><span class="sp"></span>
         @if (store.canCreateAny() && !g.list?.archived) {
           <button type="button" class="ibtn" [attr.data-qa]="g.id" [attr.aria-label]="'Add a task to ' + g.label" title="Add a task" (click)="store.openQuickAdd(g.id)"><py-tv-icon n="plus" /></button>
         }

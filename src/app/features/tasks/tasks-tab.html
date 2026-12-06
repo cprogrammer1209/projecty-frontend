@@ -55,7 +55,7 @@
       </div>
     </section>
   } @else {
-    <py-task-view [source]="source" [state]="state" [notice]="notice()">
+    <py-task-view [source]="source" [state]="state" [notice]="notice()" [viewId]="viewParam() ?? null">
       <ng-container tvExtra>
         @if (canEdit() || canCreate()) {
           <button #lb class="tb" type="button" id="lists-menu" aria-haspopup="true" (click)="toggleListsMenu(lb)"><py-tv-icon n="stack" />Lists</button>

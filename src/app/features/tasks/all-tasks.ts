@@ -2,18 +2,19 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input } f
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
+import { ListQuery } from '../../core/list-query/list-query';
+
 import { ActivePortalService } from '../../core/portal/active-portal.service';
 import { Project, ProjectApi } from '../../core/project/project.api';
-import { PortalTask, TaskApi } from '../../core/task/task.api';
+import { TaskApi } from '../../core/task/task.api';
 import { TaskView } from './view/task-view';
 import { TvLoaded, TvSource } from './view/tv-model';
+import { groupCounts } from './view/tv-logic';
 import { TvState } from './view/tv-state';
 import { TvStatuses } from './view/tv-statuses';
 
 type Tab = 'mine' | 'all';
 
-const PAGE_SIZE = 500;
-const MAX_PAGES = 8;
 
 /**
  * The Tasks module of a portal: My Tasks (tasks I own, open by default, grouped by due date) and All Tasks (every task I
@@ -31,6 +32,8 @@ const MAX_PAGES = 8;
 export class AllTasks implements OnInit {
   /** `?tab=all` from the URL (withComponentInputBinding); anything else is My Tasks. */
   readonly tab = input<string | undefined>(undefined);
+  /** `?view=<id>`: open that saved view. */
+  readonly viewParam = input<string | undefined>(undefined, { alias: 'view' });
 
   private readonly taskApi = inject(TaskApi);
   private readonly projectApi = inject(ProjectApi);
@@ -53,7 +56,7 @@ export class AllTasks implements OnInit {
       lockedProjectId: null,
       from: tab === 'all' ? 'tasks-all' : 'tasks',
       emptyHint: tab === 'mine' ? 'Nothing assigned to you that is open. Tasks you own show up here.' : 'No tasks yet. Tasks from the projects you can see show up here.',
-      load: () => this.load(tab),
+      load: (query) => this.load(tab, query),
     });
     this.sources = { mine: make('mine'), all: make('all') };
   }
@@ -62,16 +65,10 @@ export class AllTasks implements OnInit {
     return { tab: tab === 'all' ? 'all' : null };
   }
 
-  /** Every page of the tab's tasks (the screen filters and groups them itself), the projects, and the statuses they use. */
-  private async load(tab: Tab): Promise<TvLoaded> {
-    const items: PortalTask[] = [];
-    let cursor: string | undefined;
-    for (let page = 0; page < MAX_PAGES; page++) {
-      const res = await firstValueFrom(this.taskApi.listAll({ scope: tab, limit: PAGE_SIZE, cursor }));
-      items.push(...res.items);
-      if (!res.nextCursor) break;
-      cursor = res.nextCursor;
-    }
+  /** One page of the tab's tasks as the server filtered, sorted and grouped them, the projects, and the statuses the page's tasks use. */
+  private async load(tab: Tab, query: ListQuery): Promise<TvLoaded> {
+    const page = await firstValueFrom(this.taskApi.query({ ...query, scope: tab }));
+    const items = page.items;
     const projects = [...(await firstValueFrom(this.projectApi.list()))].sort((a, b) => a.name.localeCompare(b.name));
     const st = await this.statuses.resolve(items, projects);
     const admin = this.active.membership()?.profile === 'ADMIN';
@@ -81,6 +78,9 @@ export class AllTasks implements OnInit {
     const extra = [...new Map(items.filter((t) => !known.has(t.projectId)).map((t) => [t.projectId, t])).values()];
     return {
       tasks: items,
+      total: page.total,
+      next: page.nextCursor,
+      groupCount: groupCounts(page.groups),
       projects: [
         ...projects.map((p) => ({ id: p.id, key: p.key, name: p.name, canCreate: canCreate && (p.member || admin), statuses: st.byProject[p.id] ?? [], taskLayoutId: p.taskLayoutId })),
         ...extra.map((t) => ({ id: t.projectId, key: t.projectKey, name: t.projectName, canCreate: false, statuses: [] })),

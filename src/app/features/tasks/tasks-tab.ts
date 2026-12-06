@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { ApiError } from '../../core/api/api.types';
+import { ListQuery } from '../../core/list-query/list-query';
 import { ActivePortalService } from '../../core/portal/active-portal.service';
 import { ProjectApi, ProjectDetail } from '../../core/project/project.api';
 import { ListVisibility, Task, TaskApi, TaskList } from '../../core/task/task.api';
@@ -15,6 +16,7 @@ import { TaskView } from './view/task-view';
 import { TvUiIcon } from './view/tv-glyph';
 import { TvLoaded, TvSource } from './view/tv-model';
 import { TvPopup } from './view/tv-popup';
+import { groupCounts } from './view/tv-logic';
 import { TvState } from './view/tv-state';
 import { TvStatuses } from './view/tv-statuses';
 
@@ -38,6 +40,8 @@ interface ListDialog {
 export class TasksTab implements OnInit {
   /** The project id from the route. */
   readonly id = input.required<string>();
+  /** `?view=<id>`: open that saved view. */
+  readonly viewParam = input<string | undefined>(undefined, { alias: 'view' });
 
   private readonly taskApi = inject(TaskApi);
   private readonly projectApi = inject(ProjectApi);
@@ -79,7 +83,7 @@ export class TasksTab implements OnInit {
       lockedProjectId: this.id(),
       from: '',
       emptyHint: 'No tasks yet. Add the first one with the New task button.',
-      load: () => this.load(),
+      load: (query) => this.load(query),
     };
     this.projectApi.get(this.id()).subscribe({
       next: (p) => {
@@ -95,14 +99,17 @@ export class TasksTab implements OnInit {
   }
 
   /** What the shared view needs: the tasks, the task lists, and the statuses of the project's task layout. */
-  private async load(): Promise<TvLoaded> {
-    const [tasks, lists] = await Promise.all([firstValueFrom(this.taskApi.tasks(this.id())), firstValueFrom(this.taskApi.lists(this.id(), true))]);
+  private async load(query: ListQuery): Promise<TvLoaded> {
+    const [page, lists] = await Promise.all([firstValueFrom(this.taskApi.query({ ...query, scope: 'all', projectId: this.id() })), firstValueFrom(this.taskApi.lists(this.id(), true))]);
     this.lists.set(lists);
     const detail = this.project() ?? (await firstValueFrom(this.projectApi.get(this.id())));
     const p = detail.project;
-    const st = await this.statuses.resolve(tasks, [{ id: p.id, taskLayoutId: p.taskLayoutId }]);
+    const st = await this.statuses.resolve(page.items, [{ id: p.id, taskLayoutId: p.taskLayoutId }]);
     return {
-      tasks: tasks.map((t) => ({ ...t, projectName: p.name })),
+      tasks: page.items.map((t) => ({ ...t, projectName: p.name })),
+      total: page.total,
+      next: page.nextCursor,
+      groupCount: groupCounts(page.groups),
       projects: [{ id: p.id, key: p.key, name: p.name, canCreate: this.canCreate(), statuses: st.byProject[p.id], taskLayoutId: p.taskLayoutId }],
       lists,
       layouts: st.layouts,

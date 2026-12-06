@@ -1,4 +1,4 @@
-<div class="tv" [class.is-board]="state().view() === 'board'">
+<div class="tv" [class.is-board]="store.view() === 'board'">
   <py-tv-toolbar><ng-content select="[tvExtra]" /></py-tv-toolbar>
   @if (store.notice(); as message) {
     <div class="py-alert py-alert--ok" role="status" id="notice"><py-icon name="check" /><span>{{ message }}</span></div>
@@ -13,15 +13,17 @@
         <b>{{ store.filtered() ? 'No tasks match the filters.' : source().emptyHint }}</b>
         @if (store.filtered()) { <button class="tb" type="button" data-clearall (click)="store.clearAllFilters()">Clear filters</button> }
       </div>
-    } @else if (state().view() === 'board') {
+    } @else if (store.view() === 'board') {
       <py-tv-board />
+      <ng-container *ngTemplateOutlet="more" />
     } @else {
       <py-tv-list />
+      <ng-container *ngTemplateOutlet="more" />
     }
   </div>
   <py-tv-bulk />
   <div class="hints">
-    @if (state().view() === 'board') {
+    @if (store.view() === 'board') {
       <span>Drag cards between columns to change them</span>
     } @else {
       <span><span class="kbd">J</span><span class="kbd">K</span> move</span><span><span class="kbd">Space</span> peek</span><span><span class="kbd">Enter</span> open</span>
@@ -31,6 +33,18 @@
   </div>
 </div>
 
+<ng-template #more>
+  <div class="tv-loadmore">
+    @if (store.data()?.next) {
+      <span>Showing {{ store.visible().length }} of {{ store.data()?.total }}</span>
+      <button class="tb" type="button" id="tv-more" [disabled]="store.loadingMore()" (click)="store.loadMore()">{{ store.loadingMore() ? 'Loading…' : 'Load more' }}</button>
+    } @else {
+      <span>{{ store.data()?.total === 1 ? '1 task' : store.data()?.total + ' tasks' }}</span>
+    }
+  </div>
+</ng-template>
+
+<py-filter-panel [session]="store.session" />
 <py-tv-peek />
 @if (store.toolbarMenu(); as m) { <py-tv-display-menu [anchor]="m.anchor" (closed)="store.toolbarMenu.set(null)" /> }
 @if (store.menu(); as m) { <py-tv-picker [spec]="m" (closed)="store.menu.set(null)" /> }
