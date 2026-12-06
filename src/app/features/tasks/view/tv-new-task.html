@@ -1,5 +1,6 @@
-<div class="tv-scrim" id="tv-modal" (mousedown)="$event.target === $event.currentTarget && closed.emit()">
-  <form class="tv-modal" role="dialog" aria-modal="true" aria-label="New task" novalidate (submit)="$event.preventDefault(); submit()">
+<!-- the side panel holds a form with data in it, so a click outside does not close it. The handler is a method that returns nothing: an expression that evaluates to false would make Angular cancel the mousedown, and nothing inside the form could be focused. -->
+<div class="tv-scrim" [class.tv-scrim--side]="side()" id="tv-modal" (mousedown)="scrimDown($event)">
+  <form class="tv-modal" [class.tv-side]="side()" role="dialog" aria-modal="true" aria-label="New task" novalidate (submit)="$event.preventDefault(); submit()">
     <div class="ph">
       @if (projects().length > 1) {
         <select class="py-select" id="nt-project" name="projectId" aria-label="Project" (change)="setProject($any($event.target).value)">
@@ -7,11 +8,47 @@
         </select>
       } @else { <b>{{ project()?.key }}</b> }
       <span class="mut">›</span><span>New task</span><span class="sp"></span>
+      @if (side()) {
+        <button type="button" class="tb" id="nt-popup" title="Back to the quick popup" (click)="side.set(false)">Popup view</button>
+      } @else {
+        <button type="button" class="ibtn" id="nt-side" aria-label="Open as a side panel" title="Open as a side panel with every field of the layout" (click)="openSide()"><py-tv-icon n="expand" /></button>
+      }
       <button type="button" class="ibtn" aria-label="Close" (click)="closed.emit()"><py-tv-icon n="x" /></button>
     </div>
     <div class="pbody">
       <input class="ttl-in" id="nt-title" name="title" pyAutofocus maxlength="200" autocomplete="off" placeholder="Task title" aria-label="Title" [value]="title()" (input)="title.set($any($event.target).value)" />
-      <textarea class="desc" id="nt-desc" name="desc" placeholder="Add description…" aria-label="Description" rows="3" [value]="desc()" (input)="desc.set($any($event.target).value)"></textarea>
+      <textarea class="desc" id="nt-desc" name="desc" placeholder="Add description…" aria-label="Description" [rows]="side() ? 4 : 3" [value]="desc()" (input)="desc.set($any($event.target).value)"></textarea>
+      @if (side()) {
+        <h4 class="sd-h">Properties</h4>
+        <div class="sd-props">
+          @if (status(); as s) {
+            <div class="sd-row"><span class="lab">Status</span><button type="button" class="pp" data-mp="status" (click)="pick('status', $event)"><py-tv-glyph [icon]="store.statusIcon(s)" />{{ s.name }}</button></div>
+          }
+          <div class="sd-row"><span class="lab">Priority</span><button type="button" class="pp" data-mp="priority" (click)="pick('priority', $event)"><py-tv-glyph [icon]="{ k: 'prio', p: priority() }" />{{ priority() === 'NONE' ? 'None' : prioLabel[priority()] }}</button></div>
+          <div class="sd-row"><span class="lab">Owners</span><button type="button" class="pp" data-mp="owner" (click)="pick('owner', $event)"><py-tv-glyph [icon]="{ k: 'person', name: ownerNames()[0] }" [size]="16" />{{ ownerNames().length ? ownerNames().join(', ') : 'Unassigned' }}</button></div>
+          <div class="sd-row"><span class="lab">Due date</span><button type="button" class="pp" data-mp="due" (click)="pick('due', $event)"><py-tv-icon n="cal" />{{ dueDate() ? (dueDate() | pyDay) : 'No due date' }}</button></div>
+          @if (lists().length) {
+            <div class="sd-row"><span class="lab">List</span><button type="button" class="pp" data-mp="list" (click)="pick('list', $event)"><py-tv-icon n="stack" />{{ list().name }}</button></div>
+          }
+        </div>
+        @if (layout(); as l) {
+          @for (sec of sections(); track sec.id) {
+            <h4 class="sd-h">{{ sec.name }}</h4>
+            <div class="cf-grid">
+              @for (f of sec.fields; track f.apiName) {
+                <div class="cf-item" [class.wide]="isWide(f)">
+                  <py-custom-value [field]="f" [value]="customValues()[f.apiName] ?? null" (valueChange)="setValue(f.apiName, $event)"
+                                   [error]="customErrors()[f.apiName] || null" [people]="store.people.activeMembers()" />
+                </div>
+              }
+            </div>
+          } @empty {
+            <p class="sd-note">The <b>{{ l.name || 'task' }}</b> layout has no extra fields.</p>
+          }
+        } @else {
+          <p class="sd-note">Loading the layout’s fields…</p>
+        }
+      } @else {
       <div class="props">
         @if (status(); as s) {
           <button type="button" class="pp" data-mp="status" (click)="pick('status', $event)"><py-tv-glyph [icon]="store.statusIcon(s)" />{{ s.name }}</button>
@@ -23,12 +60,13 @@
           <button type="button" class="pp" data-mp="list" (click)="pick('list', $event)"><py-tv-icon n="stack" />{{ list().name }}</button>
         }
       </div>
+      }
       @if (error(); as message) { <p class="py-field__error" id="nt-error"><py-icon name="alert" />{{ message }}</p> }
     </div>
     <div class="pf">
       <label class="more"><input type="checkbox" id="nt-more" [checked]="more()" (change)="more.set($any($event.target).checked)" /> Create more</label>
       <button type="button" class="tb" (click)="closed.emit()">Cancel</button>
-      <button type="submit" class="tb pri" id="nt-create" [disabled]="busy()">Create task</button>
+      <button type="submit" class="tb pri" id="nt-create" [disabled]="busy() || (side() && !layout())">Create task</button>
     </div>
   </form>
 </div>

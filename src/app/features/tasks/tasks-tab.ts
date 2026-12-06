@@ -103,7 +103,7 @@ export class TasksTab implements OnInit {
     const st = await this.statuses.resolve(tasks, [{ id: p.id, taskLayoutId: p.taskLayoutId }]);
     return {
       tasks: tasks.map((t) => ({ ...t, projectName: p.name })),
-      projects: [{ id: p.id, key: p.key, name: p.name, canCreate: this.canCreate(), statuses: st.byProject[p.id] }],
+      projects: [{ id: p.id, key: p.key, name: p.name, canCreate: this.canCreate(), statuses: st.byProject[p.id], taskLayoutId: p.taskLayoutId }],
       lists,
       layouts: st.layouts,
     };

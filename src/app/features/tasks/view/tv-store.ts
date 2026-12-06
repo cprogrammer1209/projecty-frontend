@@ -392,7 +392,8 @@ export class TvStore {
       const made = await firstValueFrom(this.api.create(project.id, body));
       return { key: made.key, project };
     } catch (err) {
-      throw propertyError(err, 'title');
+      // keep the per-field notes: the New task side panel shows them under its custom fields
+      throw Object.assign(propertyError(err, 'title'), { details: (err as { details?: Record<string, unknown> }).details ?? {} });
     }
   }
 

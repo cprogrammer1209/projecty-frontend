@@ -1,9 +1,13 @@
 import { OnInit, ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 
-import { LayoutStatus } from '../../../core/customfield/layout.api';
+import { firstValueFrom } from 'rxjs';
+
+import { Layout, LayoutApi, LayoutField, LayoutSection, LayoutStatus } from '../../../core/customfield/layout.api';
+import { ActivePortalService } from '../../../core/portal/active-portal.service';
 import { TaskPriority } from '../../../core/task/task.api';
 import { Autofocus } from '../../projects/autofocus';
 import { Icon } from '../../../shared/ui/icon/icon';
+import { CustomValue } from '../../../shared/ui/custom-value/custom-value';
 import { PyDayPipe } from '../../../shared/pipes/py-day.pipe';
 import { addDays } from '../task-ui';
 import { statusKey } from './tv-logic';
@@ -11,10 +15,13 @@ import { TvGlyph, TvUiIcon } from './tv-glyph';
 import { PRIO_LABEL, PRIO_ORDER, TvIcon, TvItem } from './tv-model';
 import { TvDefaults, TvStore } from './tv-store';
 
-/** The New task modal (the C key or the New task button): title, description, and the same pickers a row has; "Create more" keeps it open. */
+/**
+ * The New task modal (the C key or the New task button): title, description, and the same pickers a row has; "Create more" keeps it open.
+ * The expand button turns it into a side panel on the right with the whole task layout (sections and custom fields); what was typed stays.
+ */
 @Component({
   selector: 'py-tv-new-task',
-  imports: [TvGlyph, TvUiIcon, Icon, Autofocus, PyDayPipe],
+  imports: [TvGlyph, TvUiIcon, Icon, Autofocus, PyDayPipe, CustomValue],
   templateUrl: './tv-new-task.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -22,6 +29,9 @@ export class TvNewTask implements OnInit {
   readonly init = input.required<TvDefaults>();
   readonly closed = output<void>();
   protected readonly store = inject(TvStore);
+  private readonly layoutApi = inject(LayoutApi);
+  private readonly portal = inject(ActivePortalService);
+  private layoutsLoaded: Promise<Layout[]> | null = null;
 
   protected readonly projectId = signal('');
   protected readonly title = signal('');
@@ -35,6 +45,13 @@ export class TvNewTask implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly titleFocus = signal(0);
+  /** Side panel mode, the project's task layout (null while loading), and the answers and errors of its custom fields. */
+  protected readonly side = signal(false);
+  protected readonly layout = signal<Layout | null>(null);
+  protected readonly customValues = signal<Record<string, unknown>>({});
+  protected readonly customErrors = signal<Record<string, string>>({});
+  /** Sections with something to fill in: a read-only field cannot be answered on a new task. */
+  protected readonly sections = computed<LayoutSection[]>(() => (this.layout()?.sections ?? []).map((s) => ({ ...s, fields: s.fields.filter((f) => !f.readOnly) })).filter((s) => s.fields.length));
 
   protected readonly projects = computed(() => this.store.data()?.projects.filter((p) => p.canCreate) ?? []);
   protected readonly project = computed(() => this.store.data()?.byProject[this.projectId()]);
@@ -66,10 +83,55 @@ export class TvNewTask implements OnInit {
     this.listId.set(d.listId ?? null);
   }
 
+  /** A click on the dimmed area closes the popup (not the side panel). Returns nothing on purpose: a handler that returns false cancels the mousedown. */
+  protected scrimDown(event: MouseEvent): void {
+    if (event.target === event.currentTarget && !this.side()) this.closed.emit();
+  }
+
   protected setProject(id: string): void {
     this.projectId.set(id);
     this.statusKeyV.set(null);
     this.listId.set(null);
+    this.layout.set(null);
+    this.customValues.set({});
+    this.customErrors.set({});
+    if (this.side()) void this.loadLayout();
+  }
+
+  protected openSide(): void {
+    this.side.set(true);
+    if (!this.layout()) void this.loadLayout();
+  }
+
+  /** The project's task layout: the one its tasks use, else its setting, else the portal's default (listed first). Needs CUSTOM_FIELDS_VIEW. */
+  private async loadLayout(): Promise<void> {
+    const forProject = this.projectId();
+    this.layout.set(null);
+    let found: Layout | null = null;
+    if (this.portal.can('CUSTOM_FIELDS_VIEW')) {
+      try {
+        this.layoutsLoaded ??= firstValueFrom(this.layoutApi.active('TASK'));
+        const all = await this.layoutsLoaded;
+        const wanted = this.store.data()?.tasks.find((t) => t.projectId === forProject)?.layoutId ?? this.project()?.taskLayoutId ?? null;
+        found = all.find((l) => l.id === wanted) ?? all[0] ?? null;
+      } catch {
+        this.layoutsLoaded = null;
+      }
+    }
+    if (this.projectId() !== forProject || !this.side()) return;
+    const layout = found ?? { id: '', entityType: 'TASK', name: '', description: null, defaultLayout: false, active: true, sections: [] };
+    this.layout.set(layout);
+    const fields = layout.sections.flatMap((s) => s.fields);
+    this.customValues.update((cur) => ({ ...Object.fromEntries(fields.filter((f) => f.defaultValue != null).map((f) => [f.apiName, f.defaultValue])), ...cur }));
+  }
+
+  protected setValue(apiName: string, value: unknown): void {
+    this.customValues.update((cur) => ({ ...cur, [apiName]: value }));
+    if (this.customErrors()[apiName]) this.customErrors.update(({ [apiName]: _gone, ...rest }) => rest);
+  }
+
+  protected isWide(f: LayoutField): boolean {
+    return f.wide || f.fieldType === 'LONG_TEXT' || f.fieldType === 'MULTI_PICKLIST';
   }
 
   protected pick(kind: 'status' | 'priority' | 'owner' | 'due' | 'list', event: Event): void {
@@ -99,20 +161,29 @@ export class TvNewTask implements OnInit {
     if (!this.title().trim()) return this.error.set('Give the task a title.');
     this.busy.set(true);
     this.error.set(null);
+    this.customErrors.set({});
+    const fields = this.sections().flatMap((s) => s.fields);
     try {
       const made = await this.store.create(
         { projectId: this.projectId(), statusKey: this.statusKeyV() ?? undefined, priority: this.priority(), ownerIds: this.ownerIds(), dueDate: this.dueDate() ?? undefined, listId: this.listId() ?? undefined },
         this.title(),
-        this.desc().trim() ? { description: this.desc() } : {},
+        {
+          ...(this.desc().trim() ? { description: this.desc() } : {}),
+          ...(this.side() && this.layout() ? { customValues: Object.fromEntries(fields.map((f) => [f.apiName, this.customValues()[f.apiName] ?? null])) } : {}),
+        },
       );
       this.store.setNotice(`${made.key} created in ${made.project.name}.`);
       if (this.more()) {
         this.title.set('');
         this.desc.set('');
+        this.customValues.set(Object.fromEntries(fields.filter((f) => f.defaultValue != null).map((f) => [f.apiName, f.defaultValue])));
         this.titleFocus.update((n) => n + 1);
       } else this.closed.emit();
       await this.store.refresh();
     } catch (err) {
+      const details = (err as { details?: Record<string, unknown> }).details ?? {};
+      const names = new Set(fields.map((f) => f.apiName));
+      this.customErrors.set(Object.fromEntries(Object.entries(details).filter(([k, v]) => names.has(k) && typeof v === 'string')) as Record<string, string>);
       this.error.set((err as Error).message);
     }
     this.busy.set(false);

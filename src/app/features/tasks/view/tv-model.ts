@@ -29,6 +29,8 @@ export interface TvProject {
   canCreate: boolean;
   /** The statuses of the project's task layout (new tasks use them). */
   statuses: LayoutStatus[];
+  /** The project's task layout (null or missing = the portal's default); the New task side panel shows its fields. */
+  taskLayoutId?: string | null;
 }
 
 /** What a screen hands the view after loading. */

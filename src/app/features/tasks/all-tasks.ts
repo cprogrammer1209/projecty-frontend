@@ -82,7 +82,7 @@ export class AllTasks implements OnInit {
     return {
       tasks: items,
       projects: [
-        ...projects.map((p) => ({ id: p.id, key: p.key, name: p.name, canCreate: canCreate && (p.member || admin), statuses: st.byProject[p.id] ?? [] })),
+        ...projects.map((p) => ({ id: p.id, key: p.key, name: p.name, canCreate: canCreate && (p.member || admin), statuses: st.byProject[p.id] ?? [], taskLayoutId: p.taskLayoutId })),
         ...extra.map((t) => ({ id: t.projectId, key: t.projectKey, name: t.projectName, canCreate: false, statuses: [] })),
       ],
       lists: [],

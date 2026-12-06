@@ -60,3 +60,15 @@
 .pk-h .mut { color: var(--py-ink-muted); font-size: 12px; }
 .pk-body { overflow: auto; flex: 1; }
 @media (max-width: 900px) { .tv-pop.lmenu { width: 94vw; } .tv-peek { width: 100vw; } .tv-modal .props { gap: 4px; } }
+
+/* New task as a side panel (the expand button of the popup): the whole task layout in a column on the right */
+.tv-scrim--side { padding: 0; justify-content: flex-end; align-items: stretch; background: rgba(12, 16, 24, .18); }
+.tv-modal.tv-side { width: min(480px, 100vw); height: 100%; border-radius: 0; border-width: 0 0 0 1px; display: flex; flex-direction: column; }
+.tv-side .pbody { flex: 1; overflow-y: auto; padding: 18px 22px 20px; }
+.tv-side .sd-h { margin: 18px 0 8px; font: 600 11px/16px var(--py-font-ui); text-transform: uppercase; letter-spacing: .05em; color: var(--py-ink-muted); }
+.tv-side .sd-props { display: grid; gap: 6px; }
+.tv-side .sd-row { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; font-size: 12.5px; color: var(--py-ink-muted); }
+.tv-side .sd-row .pp { justify-self: start; max-width: 100%; }
+.tv-side .sd-note { color: var(--py-ink-muted); font-size: 12.5px; margin: 14px 0 0; }
+.tv-side .cf-grid { grid-template-columns: 1fr; gap: 12px; }
+.tv-modal .ph .tb { height: 26px; }
