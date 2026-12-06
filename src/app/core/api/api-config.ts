@@ -8,9 +8,15 @@ import { Injectable } from '@angular/core';
 @Injectable({ providedIn: 'root' })
 export class ApiConfig {
   private base = '';
+  private remote = '';
 
   get baseUrl(): string {
     return this.base;
+  }
+
+  /** The Automation micro-frontend's remoteEntry.json; empty when the module is not deployed. */
+  get automationRemoteUrl(): string {
+    return this.remote;
   }
 
   async load(): Promise<void> {
@@ -19,8 +25,9 @@ export class ApiConfig {
       if (!response.ok) {
         return;
       }
-      const config = (await response.json()) as { apiBaseUrl?: string };
+      const config = (await response.json()) as { apiBaseUrl?: string; automationRemoteUrl?: string };
       this.base = (config.apiBaseUrl ?? '').trim().replace(/\/+$/, '');
+      this.remote = (config.automationRemoteUrl ?? '').trim();
     } catch {
       // No config file (or a host that answers every path with the app's page): calls stay relative to this site.
     }

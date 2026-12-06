@@ -9,6 +9,8 @@ import { CustomFieldApi } from '../../core/customfield/custom-field.api';
 import { LayoutField, LayoutSection } from '../../core/customfield/layout.api';
 import { PortalPeople } from '../../core/member/portal-people.service';
 import { ActivePortalService } from '../../core/portal/active-portal.service';
+import { AutomationRemote } from '../../core/automation/automation-remote';
+import { AutomationRuns } from '../automation/automation-runs';
 import { ProjectApi } from '../../core/project/project.api';
 import { Task, TaskActivity, TaskApi, TaskComment, TaskDetail as TaskDetailData, TaskPatch } from '../../core/task/task.api';
 import { PyDatePipe } from '../../shared/pipes/py-date.pipe';
@@ -74,7 +76,7 @@ const field = (apiName: string, label: string, fieldType: LayoutField['fieldType
  */
 @Component({
   selector: 'py-task-detail',
-  imports: [RouterLink, NgTemplateOutlet, Icon, Dialog, PropertyList, PyDayPipe, PyDatePipe, Autofocus, TvGlyph, TvOwners, TvUiIcon, TvPalette],
+  imports: [RouterLink, NgTemplateOutlet, AutomationRuns, Icon, Dialog, PropertyList, PyDayPipe, PyDatePipe, Autofocus, TvGlyph, TvOwners, TvUiIcon, TvPalette],
   templateUrl: './task-detail.html',
   host: { class: 'tasks-page detail', '[class.peek]': 'compact()', '(document:keydown)': 'onKey($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,6 +89,8 @@ export class TaskDetail implements OnInit {
   readonly from = input<string | undefined>(undefined);
   /** The side-panel form (peek): no breadcrumb, the properties under the title; a subtask opens in the panel, a deleted task closes it. */
   readonly compact = input(false);
+  /** `?tab=automation` shows the runs of workflows caused by events on this task instead of the details. */
+  readonly tab = input<string | undefined>(undefined);
   readonly trashed = output<string>();
   readonly subOpen = output<string>();
 
@@ -98,6 +102,8 @@ export class TaskDetail implements OnInit {
   protected readonly auth = inject(AuthService);
   protected readonly active = inject(ActivePortalService);
   protected readonly people = inject(PortalPeople);
+  protected readonly automation = inject(AutomationRemote);
+  protected readonly showAutomation = computed(() => !this.compact() && this.tab() === 'automation' && this.automation.available());
 
   /** The page behind the back link: the portal Tasks tab it was opened from, else the project's Tasks tab. */
   protected readonly back = computed(() => {

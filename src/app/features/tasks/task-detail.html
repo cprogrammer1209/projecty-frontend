@@ -57,8 +57,18 @@
         <p class="td-meta">Created by {{ personName(t.createdBy) }} · {{ t.createdAt | pyDate: dateTimePattern() }}@if (t.closedAt) { · Closed {{ t.closedAt | pyDate: dateTimePattern() }} }</p>
       </div>
 
+      @if (!compact() && automation.available()) {
+        <nav class="ptabs td-tabs" aria-label="Task sections">
+          <a id="tab-details" [routerLink]="[]" [queryParams]="{ tab: null }" queryParamsHandling="merge" replaceUrl [class.active]="!showAutomation()">Details</a>
+          <a id="tab-automation" [routerLink]="[]" [queryParams]="{ tab: 'automation' }" queryParamsHandling="merge" replaceUrl [class.active]="showAutomation()">Automation</a>
+        </nav>
+      }
+
       @if (compact()) { <aside class="td-side in-peek"><ng-container *ngTemplateOutlet="props" /></aside> }
 
+      @if (showAutomation()) {
+        <py-automation-runs [subjectId]="t.id" noun="task" [backLabel]="'Task ' + t.key" />
+      } @else {
       <div class="cf-props td-desc" id="t-desc">
         <py-property-list [fields]="descriptionFields" [values]="descriptionValues()" [people]="people.activeMembers()" [canEdit]="canEdit()" [save]="saveDescription" />
       </div>
@@ -153,6 +163,7 @@
           <div class="cform-acts"><span class="cbox-hint">Ctrl+Enter to send</span><button class="py-btn py-btn--primary" type="submit" id="add-comment" [disabled]="commentBusy()">Comment</button></div>
         </form>
       </section>
+      }
       @if (compact()) { <aside class="td-side in-peek meta"><ng-container *ngTemplateOutlet="meta" /></aside> }
     </div>
     @if (!compact()) { <aside class="td-side"><ng-container *ngTemplateOutlet="props" /><ng-container *ngTemplateOutlet="meta" /></aside> }

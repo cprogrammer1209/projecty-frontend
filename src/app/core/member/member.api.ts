@@ -20,7 +20,10 @@ export type Permission =
   | 'TASKS_VIEW'
   | 'TASKS_CREATE'
   | 'TASKS_EDIT'
-  | 'TASKS_DELETE';
+  | 'TASKS_DELETE'
+  | 'AUTOMATION_VIEW'
+  | 'AUTOMATION_MANAGE'
+  | 'AUTOMATION_EXECUTE';
 
 export interface MyMembership {
   profileId: string;

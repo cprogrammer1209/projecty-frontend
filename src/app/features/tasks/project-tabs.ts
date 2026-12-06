@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { AutomationRemote } from '../../core/automation/automation-remote';
 import { ActivePortalService } from '../../core/portal/active-portal.service';
 
-/** The tab strip of a project: Overview and Tasks (Tasks needs TASKS_VIEW). */
+/** The tab strip of a project: Overview, Tasks (needs TASKS_VIEW) and Automation (needs AUTOMATION_VIEW and the Automation module). */
 @Component({
   selector: 'py-project-tabs',
   imports: [RouterLink],
@@ -14,6 +15,9 @@ import { ActivePortalService } from '../../core/portal/active-portal.service';
         <a [routerLink]="['/p', active.portal()?.slug, 'projects', projectId(), 'tasks']" [class.active]="current() === 'tasks'" id="tab-tasks">
           Tasks@if (count() !== null) { <span class="tab-count">{{ count() }}</span> }
         </a>
+      }
+      @if (automation.available()) {
+        <a [routerLink]="['/p', active.portal()?.slug, 'projects', projectId(), 'automation']" [class.active]="current() === 'automation'" id="tab-automation">Automation</a>
       }
     </nav>
   `,
@@ -28,7 +32,8 @@ import { ActivePortalService } from '../../core/portal/active-portal.service';
 })
 export class ProjectTabs {
   readonly projectId = input.required<string>();
-  readonly current = input<'overview' | 'tasks'>('overview');
+  readonly current = input<'overview' | 'tasks' | 'automation'>('overview');
   readonly count = input<number | null>(null);
   protected readonly active = inject(ActivePortalService);
+  protected readonly automation = inject(AutomationRemote);
 }

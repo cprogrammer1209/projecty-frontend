@@ -1,8 +1,11 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 
 import { authGuard, guestGuard, permissionGuard, portalGuard } from './core/auth/auth.guards';
+import { AutomationRemote } from './core/automation/automation-remote';
 import { unsavedChangesGuard } from './core/ui/unsaved-changes.guard';
 import { AuthLayout } from './features/auth/layout/auth-layout';
+import { automationGuard } from './features/automation/automation.guard';
 
 const TITLE_SUFFIX = ' · ProjectY';
 
@@ -282,6 +285,23 @@ export const routes: Routes = [
         data: { crumb: 'Tasks', fluid: true },
         canActivate: [permissionGuard('TASKS_VIEW')],
         loadComponent: () => import('./features/tasks/all-tasks').then((m) => m.AllTasks),
+      },
+      {
+        // The Automation module is a separately deployed micro-frontend (see core/automation/automation-remote.ts).
+        // Its pages are loaded on demand; if it cannot be reached, a short message stands in.
+        path: 'automation',
+        canActivate: [automationGuard],
+        loadChildren: () =>
+          inject(AutomationRemote)
+            .loadRoutes()
+            .then((routes) => routes ?? import('./features/automation/automation-unavailable').then((m) => m.UNAVAILABLE_ROUTES)),
+      },
+      {
+        path: 'projects/:id/automation',
+        title: 'Project automation' + TITLE_SUFFIX,
+        data: { crumb: 'Projects', fluid: true },
+        canActivate: [automationGuard],
+        loadComponent: () => import('./features/automation/project-automation').then((m) => m.ProjectAutomation),
       },
       {
         path: 'projects/:id/tasks',

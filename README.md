@@ -12,6 +12,30 @@ ng serve
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
+## Automation module (micro-frontend)
+
+The Automation module is a separate Angular app (`../automation-frontend`) that this app loads at run time with
+[Native Federation](https://www.npmjs.com/package/@angular-architects/native-federation). This app is the **host**: it adds the
+Automation item to the sidebar, the Automation tab on a task (`?tab=automation`) and on a project, and loads the pages and the
+per-record list from the remote.
+
+The remote is found through `AUTOMATION_REMOTE_URL` (the address of its `remoteEntry.json`), written to `public/config.json` next to
+`API_GATEWAY_URL` by `scripts/write-config.mjs` (from the environment or `.env`) and by the Docker entrypoint:
+
+```bash
+AUTOMATION_REMOTE_URL=http://localhost:4400/remoteEntry.json npm start   # with the remote running: cd ../automation-frontend && npm start
+```
+
+Empty (the default) means the module is not offered: no sidebar item, no tabs, and the app behaves as it did before. If the address is
+set but the remote cannot be loaded, the Automation page and tabs show a short message and the rest of the app keeps working.
+The remote needs `AUTOMATION_VIEW` (and `AUTOMATION_MANAGE` / `AUTOMATION_EXECUTE` for editing and running), granted by Platform.
+`src/app/core/automation/automation-remote.ts` publishes the small bridge (`window.__projectyHost`) the remote uses for what
+`HttpClient` cannot do (streaming requests).
+
+Do not run `ng build` while `ng serve` is running: Native Federation shares its output and cache folders between them, and the dev
+server then serves production bundles (`ngDevMode is not defined`). Stop the server, delete `node_modules/.cache/native-federation`
+and `dist`, and start again.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
