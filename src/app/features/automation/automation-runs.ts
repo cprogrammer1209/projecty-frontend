@@ -12,7 +12,7 @@ import { AutomationRemote } from '../../core/automation/automation-remote';
   imports: [NgComponentOutlet],
   template: `
     @if (component(); as c) {
-      <ng-container *ngComponentOutlet="c; inputs: { subjectId: subjectId(), projectId: projectId(), noun: noun(), backLabel: backLabel() }" />
+      <ng-container *ngComponentOutlet="c; inputs: { subjectId: subjectId(), noun: noun(), backLabel: backLabel() }" />
     } @else if (failed()) {
       <p class="note" role="status">The Automation module is not available right now. Try again in a moment.</p>
     }
@@ -22,7 +22,6 @@ import { AutomationRemote } from '../../core/automation/automation-remote';
 })
 export class AutomationRuns {
   readonly subjectId = input('');
-  readonly projectId = input('');
   readonly noun = input.required<string>();
   readonly backLabel = input.required<string>();
 

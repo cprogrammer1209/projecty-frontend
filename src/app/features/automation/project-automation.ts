@@ -6,7 +6,7 @@ import { ActivePortalService } from '../../core/portal/active-portal.service';
 import { ProjectTabs } from '../tasks/project-tabs';
 import { AutomationRuns } from './automation-runs';
 
-/** The Automation tab of a project: the runs caused by events on the project and on its tasks. */
+/** The Automation tab of a project: the runs caused by events on the project itself (a task's runs are on the task's own Automation tab). */
 @Component({
   selector: 'py-project-automation',
   imports: [RouterLink, ProjectTabs, AutomationRuns],
@@ -16,7 +16,7 @@ import { AutomationRuns } from './automation-runs';
       @if (project(); as p) {
         <header><span class="key">{{ p.key }}</span><h1>{{ p.name }}</h1></header>
         <py-project-tabs [projectId]="id()" current="automation" />
-        <py-automation-runs [projectId]="id()" noun="project" [backLabel]="'Project ' + p.key" />
+        <py-automation-runs [subjectId]="id()" noun="project" [backLabel]="'Project ' + p.key" />
       }
     </div>
   `,
