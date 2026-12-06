@@ -1,12 +1,12 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, effect, inject, input, untracked } from '@angular/core';
 
+import { ColumnsPanel, DisplaySettings } from '../../../shared/list-view/columns-panel';
 import { FilterPanel } from '../../../shared/list-view/filter-panel';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { TvBoard } from './tv-board';
 import { TvBulkBar } from './tv-bulk-bar';
-import { TvDisplayMenu } from './tv-display-menu';
 import { TvList } from './tv-list';
 import { TvNewTask } from './tv-new-task';
 import { TvCommand, TvPalette } from './tv-palette';
@@ -25,7 +25,7 @@ import { TvToolbar } from './tv-toolbar';
  */
 @Component({
   selector: 'py-task-view',
-  imports: [TvToolbar, TvList, TvBoard, TvBulkBar, TvDisplayMenu, TvPicker, TvNewTask, TvPalette, TvPeek, Dialog, Icon, FilterPanel, NgTemplateOutlet],
+  imports: [TvToolbar, TvList, TvBoard, TvBulkBar, TvPicker, TvNewTask, TvPalette, TvPeek, Dialog, Icon, FilterPanel, ColumnsPanel, NgTemplateOutlet],
   providers: [TvStore],
   templateUrl: './task-view.html',
   host: {
@@ -44,6 +44,16 @@ export class TaskView implements OnInit {
   protected readonly store = inject(TvStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly statuses = inject(TvStatuses);
+
+  /** What the Display panel offers on a task list: the Show options (List/Board and Group by are in the toolbar; the columns are the panel's own). */
+  protected readonly displaySettings = computed<DisplaySettings>(() => {
+    const s = this.store;
+    const archived = !s.source.portal && !!s.data()?.lists.some((l) => l.archived);
+    return {
+      show: s.show(),
+      showOptions: [{ key: 'subtasks', label: 'Subtasks' }, ...(archived ? [{ key: 'archivedLists' as const, label: 'Archived lists' }] : []), ...(s.source.mine ? [{ key: 'closed' as const, label: 'Closed tasks' }] : [])],
+    };
+  });
 
   protected readonly commands = computed<TvCommand[]>(() => {
     const session = this.store.session;

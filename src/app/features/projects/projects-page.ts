@@ -8,13 +8,12 @@ import { PortalPeople } from '../../core/member/portal-people.service';
 import { ActivePortalService } from '../../core/portal/active-portal.service';
 import { Project, ProjectApi } from '../../core/project/project.api';
 import { PyDayPipe } from '../../shared/pipes/py-day.pipe';
+import { ColumnsPanel } from '../../shared/list-view/columns-panel';
 import { FilterPanel } from '../../shared/list-view/filter-panel';
 import { ListViewBar } from '../../shared/list-view/list-view-bar';
 import { ListViewChips } from '../../shared/list-view/list-view-chips';
-import { ListViewDisplay } from '../../shared/list-view/list-view-display';
 import { ListViewDeps, ListViewSession } from '../../shared/list-view/list-view-session';
 import { Icon } from '../../shared/ui/icon/icon';
-import { TvPopup } from '../tasks/view/tv-popup';
 import { TvUiIcon } from '../tasks/view/tv-glyph';
 import { initials } from '../auth/text';
 import { takeNavigationNotice } from './navigation-notice';
@@ -30,7 +29,7 @@ const SEARCH_DELAY_MS = 250;
  */
 @Component({
   selector: 'py-projects-page',
-  imports: [RouterLink, PyDayPipe, Icon, ProjectStatus, ListViewBar, ListViewChips, ListViewDisplay, FilterPanel, TvPopup, TvUiIcon],
+  imports: [RouterLink, PyDayPipe, Icon, ProjectStatus, ListViewBar, ListViewChips, FilterPanel, ColumnsPanel, TvUiIcon],
   templateUrl: './projects-page.html',
   styleUrl: './projects.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,7 +53,6 @@ export class ProjectsPage implements OnInit, OnDestroy {
   protected readonly search = signal('');
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(takeNavigationNotice());
-  protected readonly displayAnchor = signal<HTMLElement | null>(null);
   protected readonly initials = initials;
   protected readonly defaultColumns = DEFAULT_COLUMNS;
   protected session!: ListViewSession;
@@ -93,6 +91,7 @@ export class ProjectsPage implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     if (this.timer) clearTimeout(this.timer);
     this.session?.panelOpen.set(false);
+    this.session?.columnsOpen.set(false);
   }
 
   /** Ask the server for the first page (or the next one) of the current query. */
@@ -139,7 +138,8 @@ export class ProjectsPage implements OnInit, OnDestroy {
     this.router.navigate(['/p', this.active.portal()?.slug, 'projects', project.id]);
   }
 
-  protected toggleDisplay(anchor: HTMLElement): void {
-    this.displayAnchor.set(this.displayAnchor() ? null : anchor);
+  /** Display opens the right-hand Columns panel directly. */
+  protected toggleDisplay(): void {
+    this.session.columnsOpen.set(!this.session.columnsOpen());
   }
 }

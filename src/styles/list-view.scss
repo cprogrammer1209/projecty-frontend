@@ -1,6 +1,6 @@
 /* List views: the Filters panel on the right, the view switcher, Columns and Sort, "Load more", and the column header / cells of the
    Tasks list. Ported from prototype/m4/step18-automation/css/listview.css. Global because the Projects page and the task view share it. */
-.lv-panel, .lv-vmenu, .lv-cols, .lv-dialog { --tv-hover: color-mix(in srgb, var(--py-ink) 6%, transparent); --tv-sel: color-mix(in srgb, var(--py-brand) 14%, transparent); }
+.lv-panel, .lv-vmenu, .lv-dialog { --tv-hover: color-mix(in srgb, var(--py-ink) 6%, transparent); --tv-sel: color-mix(in srgb, var(--py-brand) 14%, transparent); }
 .lv-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .lv-toolbar .sp, .lv-ph .sp, .lv-pf .sp { flex: 1; }
 .lv-viewbtn { max-width: 220px; }
@@ -50,17 +50,7 @@ body.lv-open .app { margin-right: var(--lv-w, 440px); }
 .lv-vact { display: inline-flex; gap: 2px; opacity: .55; }
 .lv-vrow:hover .lv-vact { opacity: 1; }
 .lv-vmenu .pop-f { padding: 8px 12px; border-top: 1px solid var(--py-border); margin-top: 6px; }
-.lv-cols { display: grid; max-height: 280px; overflow-y: auto; }
-.lv-col { display: flex; align-items: center; justify-content: space-between; padding: 3px 10px; border-radius: 6px; }
-.lv-col:hover { background: var(--tv-hover); }
-.lv-col label { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; min-width: 0; }
-.lv-col:not(.on) label { color: var(--py-ink-muted); }
 .lv-cf { font-style: normal; font-size: 10.5px; color: var(--py-ink-muted); border: 1px solid var(--py-border); border-radius: 4px; padding: 0 4px; }
-.lv-mv { display: inline-flex; }
-.lv-mv .ibtn:disabled { opacity: .3; }
-.lv-resetcols { color: var(--py-brand); }
-.lv-sort { display: flex; gap: 8px; align-items: center; padding: 4px 10px 8px; }
-.lv-sort .py-select { flex: 1; height: 28px; }
 .tv-pop.disp { width: 320px; }
 .lv-dialog { gap: 12px; }
 .lv-field { display: grid; gap: 4px; font-weight: 500; font-size: 13px; }
@@ -69,8 +59,6 @@ body.lv-open .app { margin-right: var(--lv-w, 440px); }
 .lv-check small { display: block; color: var(--py-ink-muted); font-weight: 400; }
 
 /* table header and "Load more" */
-.lv-table th.lv-sortable { cursor: pointer; user-select: none; }
-.lv-table th.lv-sortable:hover { color: var(--py-ink); }
 .lv-desc { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--py-ink-muted); }
 .lv-more { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px; font-size: 12.5px; color: var(--py-ink-muted); }
 
@@ -78,8 +66,6 @@ body.lv-open .app { margin-right: var(--lv-w, 440px); }
 .tv-colhead { display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 10px; border-bottom: 1px solid var(--py-border); font: 600 11px/16px var(--py-font-ui); text-transform: uppercase; letter-spacing: .04em; color: var(--py-ink-muted); }
 .tv-colhead .ch { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tv-colhead .ch.title { flex: 1 1 0; min-width: 120px; }
-.tv-colhead .ch.sortable { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; font: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; }
-.tv-colhead .ch.sortable:hover { color: var(--py-ink); }
 .trow .cc { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; min-width: 0; }
 .trow .cc.title { flex: 1 1 0; min-width: 120px; display: flex; }
 .trow .cc .mut { color: var(--py-ink-muted); }
@@ -89,3 +75,58 @@ body.lv-open .app { margin-right: var(--lv-w, 440px); }
 .trow .hint { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); margin-left: 0; background: var(--tv-sel); border-radius: 6px; padding: 2px 4px; }
 .tv-loadmore { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 14px; font-size: 12.5px; color: var(--py-ink-muted); }
 @media (max-width: 900px) { .lv-panel { width: 100vw; } body.lv-open .app { margin-right: 0; } }
+
+/* sorting on the column header: a button with the label and an arrow */
+.lv-sortbtn { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; border: 0; background: none; padding: 0; font: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; overflow: hidden; }
+.lv-sortbtn .lv-arrow { font-size: 10px; opacity: 0; transition: opacity .1s; }
+.lv-sortbtn:hover, .lv-sortbtn:focus-visible, .lv-sortbtn.on { color: var(--py-ink); }
+.lv-sortbtn:hover .lv-arrow, .lv-sortbtn:focus-visible .lv-arrow { opacity: .55; }
+.lv-sortbtn.on .lv-arrow { opacity: 1; color: var(--py-brand); }
+.lv-sortbtn:focus-visible { outline: 2px solid var(--py-brand); outline-offset: 2px; border-radius: 3px; }
+
+/* the Columns panel: two panes */
+.lv-colpanel .lv-two { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; }
+.lv-pane { display: flex; flex-direction: column; min-height: 0; padding: 14px 16px; overflow-y: auto; }
+.lv-pane + .lv-pane { border-left: 1px solid var(--py-border); background: var(--py-surface-1); }
+.lv-pane h3 { font: 600 13px/18px var(--py-font-ui); margin-bottom: 4px; }
+.lv-n { margin-left: 4px; font-weight: 500; color: var(--py-ink-muted); }
+.lv-hint { font-size: 12px; color: var(--py-ink-muted); margin-bottom: 10px; }
+.lv-sel, .lv-all { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; align-content: start; }
+.lv-sel { min-height: 60px; padding-bottom: 24px; }
+.lv-sel.over { outline: 2px dashed var(--py-brand); outline-offset: 2px; border-radius: 8px; }
+.lv-srow { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid var(--py-border); border-radius: 8px; background: var(--py-surface-0); cursor: grab; font-size: 13px; }
+.lv-srow.dragging, .lv-arow.dragging { opacity: .45; }
+.lv-srow.before { box-shadow: 0 -3px 0 -1px var(--py-brand); }
+.lv-srow.after { box-shadow: 0 3px 0 -1px var(--py-brand); }
+.lv-grip { border: 0; background: none; color: var(--py-ink-muted); cursor: grab; padding: 0 2px; letter-spacing: -2px; font-size: 14px; line-height: 1; }
+.lv-grip:focus-visible { outline: 2px solid var(--py-brand); border-radius: 4px; }
+.lv-sl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-arow { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 13px; cursor: grab; }
+.lv-arow:hover { background: var(--tv-hover); }
+.lv-arow.on { color: var(--py-ink-muted); cursor: default; }
+.lv-arow small { color: var(--py-ink-muted); font-size: 11px; }
+.lv-add { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--py-border-control); background: var(--py-surface-0); color: var(--py-brand); cursor: pointer; line-height: 1; }
+.lv-add:disabled { cursor: default; color: var(--py-ink-muted); border-color: transparent; background: none; }
+.lv-gh { font: 600 11px/16px var(--py-font-ui); text-transform: uppercase; letter-spacing: .05em; color: var(--py-ink-muted); padding: 10px 4px 2px; }
+.lv-none { color: var(--py-ink-muted); font-size: 12.5px; padding: 8px 4px; }
+.lv-q { width: 100%; margin: 6px 0 8px; height: 30px; }
+@media (max-width: 700px) { .lv-colpanel .lv-two { grid-template-columns: 1fr; } .lv-pane + .lv-pane { border-left: 0; border-top: 1px solid var(--py-border); } }
+
+/* the Display panel of the task lists: the show options above the two panes */
+.lv-dsp { display: grid; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--py-border); }
+.lv-dg { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.lv-dl { width: 64px; font: 600 12px/16px var(--py-font-ui); color: var(--py-ink-muted); }
+.lv-dg .py-select { width: auto; min-width: 160px; height: 28px; }
+.lv-shows { display: flex; gap: 14px; flex-wrap: wrap; }
+.lv-shows label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+
+/* List / Board switch and Group by in the toolbar, next to Display */
+.lv-viewseg { display: inline-flex; align-items: center; padding: 2px; gap: 2px; background: var(--py-surface-2); border-radius: 8px; }
+.lv-viewseg button { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--py-ink-muted); font: 500 12.5px/1 var(--py-font-ui); cursor: pointer; transition: background .12s, color .12s, box-shadow .12s; }
+.lv-viewseg button:hover { color: var(--py-ink); }
+.lv-viewseg button.on { background: var(--py-surface-0); color: var(--py-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .18), 0 0 0 1px var(--py-border); }
+.lv-viewseg button:focus-visible { outline: 2px solid var(--py-brand); outline-offset: 1px; }
+.lv-groupby { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 10px; border: 1px solid var(--py-border); border-radius: 8px; background: var(--py-surface-0); color: var(--py-ink-muted); font: 450 12.5px/1 var(--py-font-ui); }
+.lv-groupby:hover { background: var(--tv-hover); }
+.lv-groupby:focus-within { border-color: var(--py-brand); }
+.lv-groupby select { height: 24px; border: 0; background: transparent; color: var(--py-ink); font: 600 12.5px var(--py-font-ui); cursor: pointer; outline: 0; padding-right: 2px; }

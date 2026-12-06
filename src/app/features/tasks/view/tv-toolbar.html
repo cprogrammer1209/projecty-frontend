@@ -6,7 +6,16 @@
   </div>
   <span class="sp"></span>
   <ng-content />
-  <button #db class="tb" type="button" id="display-btn" aria-haspopup="true" (click)="openDisplay(db)"><py-tv-icon n="disp" />Display</button>
+  <div class="lv-viewseg" role="group" aria-label="View">
+    <button type="button" data-vmode="list" [class.on]="store.view() !== 'board'" [attr.aria-pressed]="store.view() !== 'board'" (click)="setView('list')"><py-tv-icon n="list" />List</button>
+    <button type="button" data-vmode="board" [class.on]="store.view() === 'board'" [attr.aria-pressed]="store.view() === 'board'" (click)="setView('board')"><py-tv-icon n="board" />Board</button>
+  </div>
+  <label class="lv-groupby"><span>Group by</span>
+    <select data-vgroup aria-label="Group by" (change)="setGroup($any($event.target).value)">
+      @for (g of store.groupChoices(); track g.id) { <option [value]="g.id" [selected]="store.group() === g.id">{{ g.label }}</option> }
+    </select>
+  </label>
+  <button class="tb" type="button" id="display-btn" aria-haspopup="dialog" (click)="openDisplay()"><py-tv-icon n="disp" />Display</button>
   @if (store.canCreateAny()) {
     <button class="tb pri" type="button" id="new-task" (click)="store.openNew()"><py-tv-icon n="plus" />New task</button>
   }

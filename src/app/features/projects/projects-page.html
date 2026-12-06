@@ -25,7 +25,7 @@
     <py-lv-bar [session]="session" />
     <label class="py-input-wrap search"><py-icon name="search" /><input placeholder="Search by name or key" aria-label="Search projects" (input)="onSearch($event)" /></label>
     <span class="sp"></span>
-    <button #db class="tb" type="button" id="display-btn" aria-haspopup="true" (click)="toggleDisplay(db)"><py-tv-icon n="disp" />Display</button>
+    <button class="tb" type="button" id="display-btn" aria-haspopup="dialog" (click)="toggleDisplay()"><py-tv-icon n="disp" />Display</button>
   </div>
   <py-lv-chips [session]="session" />
 
@@ -34,8 +34,10 @@
       <thead>
         <tr>
           @for (f of session.columns(); track f.field) {
-            <th [class.lv-sortable]="f.sortable" [attr.aria-sort]="session.cfg().sort?.field === f.field ? (session.cfg().sort?.dir === 'desc' ? 'descending' : 'ascending') : null" [attr.data-sort]="f.sortable ? f.field : null" (click)="f.sortable && session.toggleSort(f.field)">
-              {{ f.label }}@if (session.cfg().sort?.field === f.field) { {{ session.cfg().sort?.dir === 'desc' ? '▼' : '▲' }} }
+            <th [attr.aria-sort]="f.sortable ? (session.cfg().sort?.field === f.field ? (session.cfg().sort?.dir === 'desc' ? 'descending' : 'ascending') : 'none') : null">
+              @if (f.sortable) {
+                <button type="button" class="lv-sortbtn" [class.on]="session.cfg().sort?.field === f.field" [attr.data-sort]="f.field" [title]="session.sortTitle(f)" (click)="session.toggleSort(f.field)">{{ f.label }}<span class="lv-arrow" aria-hidden="true">{{ session.sortArrow(f.field) }}</span></button>
+              } @else { {{ f.label }} }
             </th>
           }
           <th></th>
@@ -106,8 +108,4 @@
 </section>
 
 <py-filter-panel [session]="session" />
-@if (displayAnchor(); as anchor) {
-  <py-tv-popup [anchor]="anchor" [alignEnd]="true" cls="disp" (closed)="displayAnchor.set(null)">
-    <py-lv-display [session]="session" [defaults]="defaultColumns" />
-  </py-tv-popup>
-}
+<py-columns-panel [session]="session" />

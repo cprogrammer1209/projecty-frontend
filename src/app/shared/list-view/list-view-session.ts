@@ -51,6 +51,9 @@ export class ListViewSession {
   readonly cfg = signal<ViewConfig>({ match: 'ALL', rules: [], sort: null, columns: [], groupBy: null, mode: 'list', show: {} });
   readonly base = signal<SavedView | null>(null);
   readonly panelOpen = signal(false);
+  /** The Columns panel (right, two panes). Only one right panel is open at a time. */
+  readonly columnsOpen = signal(false);
+  readonly anyPanelOpen = computed(() => this.panelOpen() || this.columnsOpen());
   /** Which rule the panel should show first (a click on a chip). */
   readonly panelFocus = signal(-1);
   readonly note = signal<string | null>(null);
@@ -156,9 +159,26 @@ export class ListViewSession {
     this.o.onChange(reason);
   }
 
+  /** The arrow on a column header: ▲ ascending, ▼ descending, ↕ not sorted by this column. */
+  sortArrow(field: string): string {
+    const s = this.cfg().sort;
+    return s?.field === field ? (s.dir === 'desc' ? '▼' : '▲') : '↕';
+  }
+
+  sortTitle(f: { field: string; label: string }): string {
+    const s = this.cfg().sort;
+    const next = s?.field !== f.field ? 'ascending' : s.dir === 'asc' ? 'descending' : 'the default order';
+    return `Sort by ${f.label}: click for ${next}`;
+  }
+
   toggleSort(field: string): void {
     const cur = this.cfg().sort;
     this.change({ sort: !cur || cur.field !== field ? { field, dir: 'asc' } : cur.dir === 'asc' ? { field, dir: 'desc' } : null }, 'sort');
+  }
+
+  /** The columns a list starts with: "Reset to default" in the Columns panel. */
+  get defaultColumns(): string[] {
+    return [...this.defaultsConfig.columns];
   }
 
   setColumns(ids: string[]): void {

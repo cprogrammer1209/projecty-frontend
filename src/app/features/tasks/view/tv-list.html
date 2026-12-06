@@ -3,10 +3,10 @@
     <span class="ch" style="width: 20px"></span>
     @for (c of store.session.columns(); track c.field) {
       @if (c.sortable) {
-        <button type="button" class="ch sortable" [class.title]="!!c.pinned" [style.width.px]="c.pinned ? null : c.width" [attr.data-sort]="c.field" [title]="'Sort by ' + c.label"
-                [attr.aria-sort]="store.session.cfg().sort?.field === c.field ? (store.session.cfg().sort?.dir === 'desc' ? 'descending' : 'ascending') : null" (click)="store.session.toggleSort(c.field)">
-          {{ c.label }}@if (store.session.cfg().sort?.field === c.field) { {{ store.session.cfg().sort?.dir === 'desc' ? '▼' : '▲' }} }
-        </button>
+        <span class="ch" [class.title]="!!c.pinned" [style.width.px]="c.pinned ? null : c.width"
+              [attr.aria-sort]="store.session.cfg().sort?.field === c.field ? (store.session.cfg().sort?.dir === 'desc' ? 'descending' : 'ascending') : 'none'">
+          <button type="button" class="lv-sortbtn" [class.on]="store.session.cfg().sort?.field === c.field" [attr.data-sort]="c.field" [title]="store.session.sortTitle(c)" (click)="store.session.toggleSort(c.field)">{{ c.label }}<span class="lv-arrow" aria-hidden="true">{{ store.session.sortArrow(c.field) }}</span></button>
+        </span>
       } @else {
         <span class="ch" [class.title]="!!c.pinned" [style.width.px]="c.pinned ? null : c.width">{{ c.label }}</span>
       }

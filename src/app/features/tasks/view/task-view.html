@@ -45,8 +45,8 @@
 </ng-template>
 
 <py-filter-panel [session]="store.session" />
+<py-columns-panel [session]="store.session" [settings]="displaySettings()" />
 <py-tv-peek />
-@if (store.toolbarMenu(); as m) { <py-tv-display-menu [anchor]="m.anchor" (closed)="store.toolbarMenu.set(null)" /> }
 @if (store.menu(); as m) { <py-tv-picker [spec]="m" (closed)="store.menu.set(null)" /> }
 @if (store.newTask(); as init) { <py-tv-new-task [init]="init" (closed)="store.newTask.set(null)" /> }
 @if (store.palette()) {

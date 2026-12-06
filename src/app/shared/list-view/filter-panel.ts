@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 
 import { DATE_TOKENS, FieldDef, OPS, OP_LABEL, QueryOperator, QueryRule, defaultOp, needsValue, usableRule } from '../../core/list-query/list-query';
 import { TvUiIcon } from '../../features/tasks/view/tv-glyph';
@@ -12,7 +12,7 @@ interface Draft {
 
 /**
  * The Filters panel on the right: "match all / any of these rules", one row per rule (field, operator, value by type),
- * Apply, Clear all and Save as view. It is not modal: while it is open the page makes room for it (body.lv-open) so the
+ * Apply (runs the filter and closes the panel), Clear all and Save as view. It is not modal: while it is open the page makes room for it (body.lv-open) so the
  * list and its toolbar stay visible and usable. Nothing is filtered here; Apply changes the session, which asks the server.
  */
 @Component({
@@ -132,11 +132,21 @@ export class FilterPanel {
       this.draft.set({ match: c.match, rules: c.rules.length ? c.rules.map((r) => ({ ...r })) : [this.blank()] });
       this.openPick.set(null);
     });
+    // one right-hand panel at a time; the page makes room for whichever is open (the Columns panel is wider)
     effect(() => {
-      const open = this.session().panelOpen();
-      document.body.classList.toggle('lv-open', open);
+      const s = this.session();
+      if (s.panelOpen() && s.columnsOpen()) untracked(() => s.columnsOpen.set(false));
     });
-    inject(DestroyRef).onDestroy(() => document.body.classList.remove('lv-open'));
+    effect(() => {
+      const s = this.session();
+      document.body.classList.toggle('lv-open', s.anyPanelOpen());
+      if (s.columnsOpen()) document.body.style.setProperty('--lv-w', 'min(640px, 100vw)');
+      else document.body.style.removeProperty('--lv-w');
+    });
+    inject(DestroyRef).onDestroy(() => {
+      document.body.classList.remove('lv-open');
+      document.body.style.removeProperty('--lv-w');
+    });
   }
 
   protected fieldOf(id: string): FieldDef | undefined {
@@ -233,14 +243,21 @@ export class FilterPanel {
     this.openPick.set(null);
   }
 
-  protected apply(): void {
+  private commit(): void {
     const d = this.draft();
     this.session().change({ match: d.match, rules: d.rules.filter(usableRule).map(({ field, op, value }) => ({ field, op, value: needsValue(op) ? value : null })) }, 'filter');
   }
 
+  /** Apply runs the filter on the server and closes the panel. */
+  protected apply(): void {
+    this.commit();
+    this.session().panelOpen.set(false);
+  }
+
+  /** Clearing keeps the panel open, to build a new filter. */
   protected clearAll(): void {
     this.draft.set({ match: 'ALL', rules: [this.blank()] });
-    this.apply();
+    this.commit();
   }
 
   protected saveAsView(): void {
