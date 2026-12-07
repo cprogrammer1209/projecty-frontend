@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -14,7 +14,6 @@ import {
 import { ToastService } from '../../../core/ui/toast.service';
 import { PyDatePipe } from '../../../shared/pipes/py-date.pipe';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
-import { Field } from '../../../shared/ui/field/field';
 import { applyServerErrors } from '../../../shared/ui/form-errors';
 import { Icon } from '../../../shared/ui/icon/icon';
 
@@ -27,9 +26,10 @@ const MAX_ACCOUNTS = 10;
  */
 @Component({
   selector: 'py-email-settings-page',
-  imports: [ReactiveFormsModule, Dialog, Field, Icon, PyDatePipe],
+  imports: [ReactiveFormsModule, Dialog, Icon, PyDatePipe],
   templateUrl: './email-settings-page.html',
   styleUrl: './email-settings-page.scss',
+  encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmailSettingsPage implements OnInit {
@@ -96,6 +96,21 @@ export class EmailSettingsPage implements OnInit {
       next: (accounts) => this.accounts.set(accounts),
       error: (err: ApiError) => this.loadError.set(err.message),
     });
+  }
+
+  /** The message to show under a field: a server error, or `message` when the field was touched and is invalid. */
+  protected fieldError(name: 'username' | 'password' | 'fromEmail' | 'host' | 'port', message = ''): string | null {
+    const control = this.form.controls[name];
+    const server = control.errors?.['server'];
+    if (typeof server === 'string') {
+      return server;
+    }
+    return message && control.touched && control.invalid ? message : null;
+  }
+
+  /** One or two letters for the provider badge in the list. */
+  protected badge(key: EmailProviderKey): string {
+    return { GMAIL: 'G', OUTLOOK: 'O', ZOHO: 'Z', CUSTOM: '@' }[key];
   }
 
   protected providerLabel(key: EmailProviderKey): string {

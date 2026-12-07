@@ -126,7 +126,7 @@ export const routes: Routes = [
       {
         path: 'email',
         title: 'Email' + TITLE_SUFFIX,
-        data: { heading: ['Email', 'Send your portal\'s emails from your own Gmail, Outlook, Zoho or SMTP account.'] },
+        data: { heading: ['Email', 'Send your portal\'s emails from your own Gmail, Outlook, Zoho or SMTP account.'], width: 'wide' },
         canActivate: [permissionGuard('NOTIFICATION_MANAGE')],
         loadComponent: () => import('./features/settings/email/email-settings-page').then((m) => m.EmailSettingsPage),
       },
