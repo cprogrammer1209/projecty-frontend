@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 
 import { FieldDef } from '../../../core/list-query/list-query';
+import { PyDatePipe } from '../../../shared/pipes/py-date.pipe';
 import { PyDayPipe } from '../../../shared/pipes/py-day.pipe';
 import { isOverdue } from '../task-ui';
 import { TvGlyph, TvOwners, TvUiIcon } from './tv-glyph';
@@ -11,7 +12,7 @@ import { TvStore } from './tv-store';
 /** One 36px row. Priority swaps for a checkbox on hover; status, priority, owners and due date are pickers; the title opens the page. */
 @Component({
   selector: 'div[tvRow]',
-  imports: [RouterLink, TvGlyph, TvOwners, TvUiIcon, PyDayPipe],
+  imports: [RouterLink, TvGlyph, TvOwners, TvUiIcon, PyDayPipe, PyDatePipe],
   templateUrl: './tv-row.html',
   host: {
     class: 'trow',

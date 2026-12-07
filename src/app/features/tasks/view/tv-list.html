@@ -1,4 +1,4 @@
-<div class="tlist" id="tv-list">
+<div class="tlist" id="tv-list" [style.--lv-min.px]="listMin()">
   <div class="tv-colhead" role="row">
     <span class="ch" style="width: 20px"></span>
     @for (c of store.session.columns(); track c.field) {

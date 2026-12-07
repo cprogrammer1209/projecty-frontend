@@ -38,7 +38,7 @@
     @case ('project') { <span class="cc c-pj" [style.width.px]="c.width" [title]="t.projectName">{{ t.projectName }}</span> }
     @case ('tags') { <span class="cc" [style.width.px]="c.width">@for (tag of t.tags.slice(0, 3); track tag) { <span class="tag">{{ tag }}</span> }@empty { <span class="mut">—</span> }</span> }
     @case ('startDate') { <span class="cc" [style.width.px]="c.width">@if (t.startDate) { {{ t.startDate | pyDay }} } @else { <span class="mut">—</span> }</span> }
-    @case ('createdAt') { <span class="cc" [style.width.px]="c.width">{{ t.createdAt | pyDay }}</span> }
+    @case ('createdAt') { <span class="cc" [style.width.px]="c.width">{{ t.createdAt | pyDate }}</span> }
     @case ('list') { <span class="cc" [style.width.px]="c.width">{{ t.listName }}</span> }
     @case ('completion') { <span class="cc" [style.width.px]="c.width">{{ t.completion }}%</span> }
     @default { <span class="cc" [style.width.px]="c.width">{{ text(c) }}</span> }

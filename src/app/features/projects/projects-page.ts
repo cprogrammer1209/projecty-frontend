@@ -7,6 +7,7 @@ import { PAGE_SIZE } from '../../core/list-query/list-query';
 import { PortalPeople } from '../../core/member/portal-people.service';
 import { ActivePortalService } from '../../core/portal/active-portal.service';
 import { Project, ProjectApi } from '../../core/project/project.api';
+import { PyDatePipe } from '../../shared/pipes/py-date.pipe';
 import { PyDayPipe } from '../../shared/pipes/py-day.pipe';
 import { ColumnsPanel } from '../../shared/list-view/columns-panel';
 import { FilterPanel } from '../../shared/list-view/filter-panel';
@@ -29,7 +30,7 @@ const SEARCH_DELAY_MS = 250;
  */
 @Component({
   selector: 'py-projects-page',
-  imports: [RouterLink, PyDayPipe, Icon, ProjectStatus, ListViewBar, ListViewChips, FilterPanel, ColumnsPanel, TvUiIcon],
+  imports: [RouterLink, PyDayPipe, PyDatePipe, Icon, ProjectStatus, ListViewBar, ListViewChips, FilterPanel, ColumnsPanel, TvUiIcon],
   templateUrl: './projects-page.html',
   styleUrl: './projects.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +56,10 @@ export class ProjectsPage implements OnInit, OnDestroy {
   protected readonly notice = signal<string | null>(takeNavigationNotice());
   protected readonly initials = initials;
   protected readonly defaultColumns = DEFAULT_COLUMNS;
+  /** The columns keep their width; when they do not fit the page the table scrolls sideways instead of squeezing them. */
+  protected tableMin(): number {
+    return (this.session?.columns() ?? []).reduce((n, f) => n + (f.pinned ? 300 : f.width || 120), 44);
+  }
   protected session!: ListViewSession;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private seq = 0;
