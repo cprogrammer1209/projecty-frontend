@@ -1,119 +1,159 @@
 <section class="card">
-  <h2>Your email account</h2>
-  <p>
-    Emails that belong to this portal are sent from your own account while it is switched on. Without one, ProjectY's own mail
-    server sends them. Account emails (sign-up, password reset) always use ProjectY's server.
-  </p>
+  <div class="head">
+    <div>
+      <h2>Email accounts</h2>
+      <p>
+        Add one or more accounts to send your portal's emails from your own addresses. Mail uses the account it asks for, or
+        the default one. With none switched on, ProjectY's own mail server sends it. Account emails (sign-up, password
+        reset) always use ProjectY's server.
+      </p>
+    </div>
+    <button type="button" class="py-btn py-btn--primary" [disabled]="!canAdd()" (click)="openAdd()"><py-icon name="plus" />Add account</button>
+  </div>
 
   @if (loadError(); as message) {
     <div class="py-alert" role="alert"><py-icon name="alert" /><span>{{ message }}</span></div>
-  } @else if (settings() === null) {
+  } @else if (accounts() === null) {
     <p class="muted">Loading…</p>
   } @else {
-    <div class="status" [class.on]="configured() && settings()!.enabled">
-      @if (!configured()) {
-        <py-icon name="mail" /><span>Using ProjectY's own mail server. Add an account below to send from your own address.</span>
-      } @else if (settings()!.enabled) {
-        <py-icon name="check" /><span>Sending from <b>{{ settings()!.fromEmail }}</b>@if (settings()!.verifiedAt) { · test email sent } @else { · not tested yet }</span>
-      } @else {
-        <py-icon name="alert" /><span>Your account is saved but switched off, so ProjectY's own mail server is used.</span>
-      }
-    </div>
-
     @if (error(); as message) {
       <div class="py-alert" role="alert"><py-icon name="alert" /><span>{{ message }}</span></div>
     }
 
-    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <div class="grid">
-        <py-field label="Provider" for="em-provider" class="full">
-          <select id="em-provider" class="py-select" formControlName="provider" (change)="pickProvider($any($event.target).value)">
-            @for (p of providers(); track p.key) { <option [value]="p.key">{{ p.label }}</option> }
-          </select>
-        </py-field>
-        @if (provider(); as p) {
-          <p class="help full">{{ p.help }}</p>
+    @if (accounts()!.length === 0) {
+      <div class="status"><py-icon name="mail" /><span>No account yet, so ProjectY's own mail server is used. Add one to send from your own address.</span></div>
+    } @else {
+      <ul class="list">
+        @for (a of accounts(); track a.id) {
+          <li class="acct" [class.off]="!a.enabled">
+            <div class="info">
+              <div class="top">
+                <b>{{ a.name }}</b>
+                @if (a.isDefault) { <span class="chip def">Default</span> }
+                @if (a.enabled) { <span class="chip ok">On</span> } @else { <span class="chip">Off</span> }
+              </div>
+              <div class="meta">
+                {{ providerLabel(a.provider) }} · sends as <span class="mono">{{ a.fromEmail }}</span>
+                · @if (a.verifiedAt) { tested {{ a.verifiedAt | pyDate }} } @else { not tested yet }
+              </div>
+            </div>
+            <div class="acts">
+              <button type="button" class="py-btn" (click)="openTest(a)">Test</button>
+              <button type="button" class="py-btn" (click)="openEdit(a)">Edit</button>
+              @if (!a.isDefault) { <button type="button" class="py-btn" (click)="makeDefault(a)">Make default</button> }
+              <button type="button" class="py-btn" [attr.aria-label]="'Remove ' + a.name" (click)="removing.set(a)">Remove</button>
+            </div>
+          </li>
         }
-
-        @if (custom()) {
-          <py-field label="Server" for="em-host" [error]="form.controls.host.errors?.['server'] ?? null">
-            <input id="em-host" class="py-input" formControlName="host" placeholder="smtp.example.com" autocomplete="off" />
-          </py-field>
-          <py-field label="Port" for="em-port" [error]="form.controls.port.errors?.['server'] ?? null">
-            <input id="em-port" class="py-input" type="number" formControlName="port" />
-          </py-field>
-          <py-field label="Security" for="em-security" class="full">
-            <select id="em-security" class="py-select" formControlName="security">
-              @for (s of securities; track s.value) { <option [value]="s.value">{{ s.label }}</option> }
-            </select>
-          </py-field>
-        } @else {
-          <p class="server full">Server: <span class="mono">{{ form.controls.host.value }}:{{ form.controls.port.value }}</span> ({{ form.controls.security.value }})</p>
-        }
-
-        <py-field label="Username" for="em-user" hint="Usually your full email address." [error]="form.controls.username.errors?.['server'] ?? null">
-          <input id="em-user" class="py-input" formControlName="username" autocomplete="off" />
-        </py-field>
-        <py-field
-          label="App password"
-          for="em-pass"
-          [hint]="settings()!.passwordSet ? 'A password is saved. Leave blank to keep it.' : 'Not your normal sign-in password.'"
-          [error]="form.controls.password.errors?.['server'] ?? null"
-        >
-          <input id="em-pass" class="py-input" type="password" formControlName="password" autocomplete="new-password" />
-        </py-field>
-        <py-field label="From address" for="em-from" [error]="form.controls.fromEmail.touched && form.controls.fromEmail.invalid ? (form.controls.fromEmail.errors?.['server'] ?? 'Enter a valid email address.') : null">
-          <input id="em-from" class="py-input" type="email" formControlName="fromEmail" placeholder="notifications@yourcompany.com" />
-        </py-field>
-        <py-field label="From name" for="em-name" hint="Optional. Shown to the people who get the email.">
-          <input id="em-name" class="py-input" formControlName="fromName" maxlength="100" />
-        </py-field>
-
-        <label class="switch full">
-          <input type="checkbox" formControlName="enabled" />
-          <span>Send this portal's emails from this account</span>
-        </label>
-      </div>
-
-      <div class="foot">
-        <button class="py-btn py-btn--primary" type="submit" [disabled]="busy() || form.pristine">
-          @if (busy()) { <span class="py-spinner" aria-hidden="true"></span>Saving } @else { Save account }
-        </button>
-        @if (saved()) { <span class="saved" role="status">Saved</span> }
-        @if (configured()) {
-          @if (removing()) {
-            <span class="confirm">Remove this account?
-              <button type="button" class="py-btn" (click)="removing.set(false)">Keep</button>
-              <button type="button" class="py-btn py-btn--primary" (click)="remove()">Remove</button>
-            </span>
-          } @else {
-            <button type="button" class="py-btn push" (click)="removing.set(true)">Remove account</button>
-          }
-        }
-      </div>
-    </form>
-
-    @if (configured()) {
-      <div class="test">
-        <h3>Send a test email</h3>
-        <p class="muted">
-          @if (form.pristine) { Sends through the saved account and shows the mail server's answer. } @else { Save your changes first; the test uses the saved account. }
-        </p>
-        <div class="testrow">
-          <input class="py-input" type="email" aria-label="Send the test to" placeholder="you@yourcompany.com"
-            [value]="testTo()" (input)="testTo.set($any($event.target).value)" />
-          <button type="button" class="py-btn" [disabled]="!canTest()" (click)="sendTest()">
-            @if (testing()) { <span class="py-spinner" aria-hidden="true"></span>Sending } @else { Send test }
-          </button>
-        </div>
-        @if (testResult(); as r) {
-          @if (r.success) {
-            <div class="result ok" role="status"><py-icon name="check" /><span>Sent. Check the inbox of {{ testTo() }}.</span></div>
-          } @else {
-            <div class="result err" role="alert"><py-icon name="alert" /><span>{{ r.error }}</span></div>
-          }
-        }
-      </div>
+      </ul>
     }
+    @if (!canAdd()) { <p class="muted">A portal can save up to 10 accounts.</p> }
   }
 </section>
+
+<py-dialog [open]="editing() !== null" [label]="isNew() ? 'Add email account' : 'Edit email account'" (closed)="editing.set(null)">
+  <form class="dlg" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <h2>{{ isNew() ? 'Add email account' : 'Edit email account' }}</h2>
+    <div class="grid">
+      <py-field label="Name" for="em-name-label" hint="Shown in this list. Defaults to the from address." class="full">
+        <input id="em-name-label" class="py-input" formControlName="name" maxlength="60" placeholder="e.g. Support" />
+      </py-field>
+      <py-field label="Provider" for="em-provider" class="full">
+        <select id="em-provider" class="py-select" formControlName="provider" (change)="pickProvider($any($event.target).value)">
+          @for (p of providers(); track p.key) { <option [value]="p.key">{{ p.label }}</option> }
+        </select>
+      </py-field>
+      @if (provider(); as p) {
+        <p class="help full">{{ p.help }}</p>
+      }
+
+      @if (custom()) {
+        <py-field label="Server" for="em-host" [error]="form.controls.host.errors?.['server'] ?? null">
+          <input id="em-host" class="py-input" formControlName="host" placeholder="smtp.example.com" autocomplete="off" />
+        </py-field>
+        <py-field label="Port" for="em-port" [error]="form.controls.port.errors?.['server'] ?? null">
+          <input id="em-port" class="py-input" type="number" formControlName="port" />
+        </py-field>
+        <py-field label="Security" for="em-security" class="full">
+          <select id="em-security" class="py-select" formControlName="security">
+            @for (s of securities; track s.value) { <option [value]="s.value">{{ s.label }}</option> }
+          </select>
+        </py-field>
+      } @else {
+        <p class="server full">Server: <span class="mono">{{ form.controls.host.value }}:{{ form.controls.port.value }}</span> ({{ form.controls.security.value }})</p>
+      }
+
+      <py-field label="Username" for="em-user" hint="Usually your full email address." [error]="form.controls.username.errors?.['server'] ?? null">
+        <input id="em-user" class="py-input" formControlName="username" autocomplete="off" />
+      </py-field>
+      <py-field
+        label="App password"
+        for="em-pass"
+        [hint]="passwordSaved() ? 'A password is saved. Leave blank to keep it.' : 'Not your normal sign-in password.'"
+        [error]="form.controls.password.errors?.['server'] ?? null"
+      >
+        <input id="em-pass" class="py-input" type="password" formControlName="password" autocomplete="new-password" />
+      </py-field>
+      <py-field label="From address" for="em-from" [error]="form.controls.fromEmail.touched && form.controls.fromEmail.invalid ? (form.controls.fromEmail.errors?.['server'] ?? 'Enter a valid email address.') : null">
+        <input id="em-from" class="py-input" type="email" formControlName="fromEmail" placeholder="notifications@yourcompany.com" />
+      </py-field>
+      <py-field label="From name" for="em-name" hint="Optional. Shown to the people who get the email.">
+        <input id="em-name" class="py-input" formControlName="fromName" maxlength="100" />
+      </py-field>
+
+      <label class="switch full">
+        <input type="checkbox" formControlName="enabled" />
+        <span>Use this account to send emails</span>
+      </label>
+    </div>
+    @if (formError(); as message) {
+      <div class="py-alert" role="alert"><py-icon name="alert" /><span>{{ message }}</span></div>
+    }
+    <div class="foot">
+      <button type="button" class="py-btn" data-close (click)="editing.set(null)">Cancel</button>
+      <button class="py-btn py-btn--primary" type="submit" [disabled]="busy()">
+        @if (busy()) { <span class="py-spinner" aria-hidden="true"></span>Saving } @else { {{ isNew() ? 'Add account' : 'Save account' }} }
+      </button>
+    </div>
+  </form>
+</py-dialog>
+
+<py-dialog [open]="testing() !== null" label="Send a test email" (closed)="testing.set(null)">
+  @if (testing(); as a) {
+    <div class="dlg">
+      <h2>Send a test email</h2>
+      <p class="muted">Sends through <b>{{ a.name }}</b> and shows the mail server's answer.</p>
+      <div class="testrow">
+        <input class="py-input" type="email" aria-label="Send the test to" placeholder="you@yourcompany.com"
+          [value]="testTo()" (input)="testTo.set($any($event.target).value)" (keydown.enter)="sendTest()" />
+        <button type="button" class="py-btn py-btn--primary" [disabled]="testBusy() || !testTo().trim()" (click)="sendTest()">
+          @if (testBusy()) { <span class="py-spinner" aria-hidden="true"></span>Sending } @else { Send test }
+        </button>
+      </div>
+      @if (testResult(); as r) {
+        @if (r.success) {
+          <div class="result ok" role="status"><py-icon name="check" /><span>Sent. Check the inbox of {{ testTo() }}.</span></div>
+        } @else {
+          <div class="result err" role="alert"><py-icon name="alert" /><span>{{ r.error }}</span></div>
+        }
+      }
+      <div class="foot"><button type="button" class="py-btn" data-close (click)="testing.set(null)">Close</button></div>
+    </div>
+  }
+</py-dialog>
+
+<py-dialog [open]="removing() !== null" label="Remove email account" (closed)="removing.set(null)">
+  @if (removing(); as a) {
+    <div class="dlg">
+      <h2>Remove {{ a.name }}?</h2>
+      <p class="muted">
+        @if (a.isDefault) { The oldest remaining account becomes the default. } @else { Mail that named this account uses the default account instead. }
+        @if (a.isDefault) { With no accounts left, ProjectY's own mail server is used. }
+      </p>
+      <div class="foot">
+        <button type="button" class="py-btn" data-close (click)="removing.set(null)">Keep</button>
+        <button type="button" class="py-btn py-btn--primary" (click)="remove()">Remove account</button>
+      </div>
+    </div>
+  }
+</py-dialog>

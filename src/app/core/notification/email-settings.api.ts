@@ -18,23 +18,27 @@ export interface EmailProvider {
   help: string;
 }
 
-/** The saved account. The password is never returned, only whether one is saved. */
-export interface EmailSettings {
-  configured: boolean;
-  provider: EmailProviderKey | null;
-  host: string | null;
-  port: number | null;
-  security: MailSecurity | null;
-  username: string | null;
+/** One saved account. The password is never returned, only whether one is saved. */
+export interface EmailAccount {
+  id: string;
+  name: string;
+  /** The account used when a message does not name one. */
+  isDefault: boolean;
+  provider: EmailProviderKey;
+  host: string;
+  port: number;
+  security: MailSecurity;
+  username: string;
   passwordSet: boolean;
-  fromEmail: string | null;
+  fromEmail: string;
   fromName: string | null;
   enabled: boolean;
   verifiedAt: string | null;
-  updatedAt: string | null;
+  updatedAt: string;
 }
 
-export interface EmailSettingsUpdate {
+export interface EmailAccountSave {
+  name: string | null;
   provider: EmailProviderKey;
   host: string | null;
   port: number | null;
@@ -53,7 +57,7 @@ export interface EmailTestResult {
   error: string | null;
 }
 
-/** The Notification service: the active portal's own email account. Served under /api/notifications/settings/email. */
+/** The Notification service: the active portal's own email accounts. Served under /api/notifications/settings/email. */
 @Injectable({ providedIn: 'root' })
 export class EmailSettingsApi {
   private readonly http = inject(HttpClient);
@@ -63,19 +67,27 @@ export class EmailSettingsApi {
     return this.http.get<AppResponse<EmailProvider[]>>(`${this.base}/providers`).pipe(unwrap());
   }
 
-  get(): Observable<EmailSettings> {
-    return this.http.get<AppResponse<EmailSettings>>(this.base).pipe(unwrap());
+  list(): Observable<EmailAccount[]> {
+    return this.http.get<AppResponse<EmailAccount[]>>(`${this.base}/accounts`).pipe(unwrap());
   }
 
-  save(request: EmailSettingsUpdate): Observable<EmailSettings> {
-    return this.http.put<AppResponse<EmailSettings>>(this.base, request).pipe(unwrap());
+  create(request: EmailAccountSave): Observable<EmailAccount> {
+    return this.http.post<AppResponse<EmailAccount>>(`${this.base}/accounts`, request).pipe(unwrap());
   }
 
-  remove(): Observable<unknown> {
-    return this.http.delete<AppResponse<unknown>>(this.base).pipe(unwrap());
+  update(id: string, request: EmailAccountSave): Observable<EmailAccount> {
+    return this.http.put<AppResponse<EmailAccount>>(`${this.base}/accounts/${id}`, request).pipe(unwrap());
   }
 
-  test(to: string): Observable<EmailTestResult> {
-    return this.http.post<AppResponse<EmailTestResult>>(`${this.base}/test`, { to }).pipe(unwrap());
+  makeDefault(id: string): Observable<EmailAccount> {
+    return this.http.post<AppResponse<EmailAccount>>(`${this.base}/accounts/${id}/default`, {}).pipe(unwrap());
+  }
+
+  remove(id: string): Observable<unknown> {
+    return this.http.delete<AppResponse<unknown>>(`${this.base}/accounts/${id}`).pipe(unwrap());
+  }
+
+  test(id: string, to: string): Observable<EmailTestResult> {
+    return this.http.post<AppResponse<EmailTestResult>>(`${this.base}/accounts/${id}/test`, { to }).pipe(unwrap());
   }
 }
