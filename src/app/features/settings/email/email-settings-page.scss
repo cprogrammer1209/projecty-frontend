@@ -1,0 +1,19 @@
+@use '../settings-card.scss';
+
+.card { max-width: 720px; }
+.muted { color: var(--py-ink-muted); font-size: 12px; margin: 0; }
+.help, .server { margin: 0; font-size: 12px; color: var(--py-ink-muted); line-height: 1.5; }
+.mono { font-family: var(--py-font-mono, monospace); color: var(--py-ink); }
+.status { display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 18px; border-radius: 7px; font-size: 13px;
+  background: var(--py-surface-1); border: 1px solid var(--py-border); }
+.status.on { border-color: color-mix(in srgb, var(--py-status-done) 50%, var(--py-border)); }
+.switch { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.push { margin-left: auto; }
+.confirm { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.test { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--py-border); display: grid; gap: 8px; }
+.test h3 { margin: 0; font: 600 14px/20px var(--py-font-ui); }
+.testrow { display: flex; gap: 8px; }
+.testrow input { flex: 1; min-width: 0; }
+.result { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 7px; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.result.ok { background: color-mix(in srgb, var(--py-status-done) 14%, var(--py-surface-0)); }
+.result.err { background: color-mix(in srgb, var(--py-danger, #d33) 14%, var(--py-surface-0)); }

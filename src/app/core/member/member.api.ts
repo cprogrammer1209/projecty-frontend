@@ -24,7 +24,8 @@ export type Permission =
   | 'AUTOMATION_VIEW'
   | 'AUTOMATION_MANAGE'
   | 'AUTOMATION_EXECUTE'
-  | 'API_KEYS_MANAGE';
+  | 'API_KEYS_MANAGE'
+  | 'NOTIFICATION_MANAGE';
 
 export interface MyMembership {
   profileId: string;

@@ -12,6 +12,7 @@ export const PORTAL_PAGES: NavPage[] = [
   { id: 'portal', label: 'Portal profile', icon: 'portal', permission: null },
   { id: 'users', label: 'Users & profiles', icon: 'users', permission: 'USERS_VIEW' },
   { id: 'audit', label: 'Audit log', icon: 'audit', permission: 'AUDIT_VIEW' },
+  { id: 'email', label: 'Email', icon: 'mail', permission: 'NOTIFICATION_MANAGE' },
   { id: 'preferences', label: 'My preferences', icon: 'prefs', permission: null },
 ];
 

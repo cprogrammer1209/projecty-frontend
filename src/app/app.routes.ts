@@ -124,6 +124,13 @@ export const routes: Routes = [
         loadComponent: () => import('./features/settings/audit/audit-page').then((m) => m.AuditPage),
       },
       {
+        path: 'email',
+        title: 'Email' + TITLE_SUFFIX,
+        data: { heading: ['Email', 'Send your portal\'s emails from your own Gmail, Outlook, Zoho or SMTP account.'] },
+        canActivate: [permissionGuard('NOTIFICATION_MANAGE')],
+        loadComponent: () => import('./features/settings/email/email-settings-page').then((m) => m.EmailSettingsPage),
+      },
+      {
         path: 'preferences',
         title: 'My preferences' + TITLE_SUFFIX,
         data: { heading: ['My preferences', 'Only for you. Nobody else in the portal sees these.'] },
